@@ -1,0 +1,1202 @@
+{
+  "spiderman-train-398af141": {
+    "title": "至少指导两名学生的教师",
+    "question": "查询 `Faculty` 中至少对应 2 名学生的教师编号。需要将 `Faculty` 与 `Student` 连接，连接条件为 `Faculty`.`FacID` = `Student`.`Advisor`，按教师编号分组后筛选学生数量不少于 2 的教师。",
+    "hint": "先用教师表的 `FacID` 与学生表的 `Advisor` 建立导师关系，再按 `FacID` 分组统计每位教师对应的学生记录数。分组后使用聚合条件筛选计数大于等于 2 的教师。",
+    "result_description": "返回一列：`FacID`。结果不要求特定排序。"
+  },
+  "spiderman-train-ebc2bdfa": {
+    "title": "至少获胜两次的飞机",
+    "question": "查询在比赛中至少获胜 2 次的飞机名称。需要将 `aircraft` 与 `match` 连接，连接条件为 `aircraft`.`Aircraft_ID` = `match`.`Winning_Aircraft`，按飞机名称分组并统计获胜次数。",
+    "hint": "比赛表中的 `Winning_Aircraft` 记录获胜飞机的编号，可与 `aircraft`.`Aircraft_ID` 对应。连接后按 `Aircraft` 分组，统计每架飞机作为获胜飞机出现的次数，再保留次数不少于 2 的分组。",
+    "result_description": "返回一列：`Aircraft`，表示飞机名称。结果不要求特定排序。"
+  },
+  "spiderman-train-116ea862": {
+    "title": "无食物或动物过敏的学生数",
+    "question": "统计 `Student` 中年龄大于 18 岁，且没有食物类或动物类过敏记录的学生人数。需要通过 `Has_Allergy` 与 `Allergy_Type` 找出过敏类型为食物或动物的学生，再从年龄大于 18 岁的学生中排除这些学生。",
+    "hint": "先在子查询中用 `Has_Allergy`.`Allergy` 连接 `Allergy_Type`.`Allergy`，筛选 `Allergy_Type`.`AllergyType` 为 food 或 animal 的记录，得到相关 `StuID`。外层查询先限制 `Student`.`Age` 大于 18，再排除子查询中的学生编号，最后统计人数。",
+    "result_description": "返回一列计数值，表示符合条件的学生总数。结果不要求排序。"
+  },
+  "spiderman-train-0f9a6fe4": {
+    "title": "按性别统计客人数",
+    "question": "查询 `Guests` 中每种 `gender_code` 对应的客人数量。需要按 `gender_code` 分组统计，并按客人数量从高到低排序。",
+    "hint": "直接在 `Guests` 表中按 `gender_code` 分组，使用聚合函数统计每组记录数。排序时使用同一个计数结果，并按降序排列。",
+    "result_description": "返回两列：`gender_code` 和对应的客人数量。结果按客人数量降序排序。"
+  },
+  "spiderman-train-1e7ec186": {
+    "title": "建两座桥或一座磨坊的建筑师",
+    "question": "查询满足以下任一条件的建筑师：建造了恰好 2 座桥，或建造了恰好 1 座磨坊。返回这些建筑师的 `id`、`name` 和 `gender`。桥梁条件使用 `architect` 连接 `bridge`，磨坊条件使用 `architect` 连接 `mill`，连接键均为 `architect`.`id` = 对应表的 `architect_id`。",
+    "hint": "可以分别处理两个条件：一部分按建筑师统计其在 `bridge` 中的记录数，保留数量等于 2 的建筑师；另一部分按建筑师统计其在 `mill` 中的记录数，保留数量等于 1 的建筑师。最后合并两部分结果，并避免重复行。",
+    "result_description": "返回三列：`id`、`name`、`gender`。结果不要求特定排序。"
+  },
+  "spiderman-train-f8b0faa0": {
+    "title": "工程师或合同不少于两个的公司",
+    "question": "查询满足以下任一条件的第三方公司：至少有 2 名维护工程师，或至少有 2 份维护合同。返回公司的 `company_id` 和 `company_name`。工程师条件使用 `Third_Party_Companies`.`company_id` = `Maintenance_Engineers`.`company_id`；合同条件使用 `Third_Party_Companies`.`company_id` = `Maintenance_Contracts`.`maintenance_contract_company_id`。",
+    "hint": "分别从维护工程师和维护合同两个角度统计公司数量。第一个查询按公司分组统计 `Maintenance_Engineers` 记录数，第二个查询按公司分组统计 `Maintenance_Contracts` 记录数。两个结果都筛选计数不少于 2，再合并为最终公司列表。",
+    "result_description": "返回两列：`company_id` 和 `company_name`。结果不要求特定排序。"
+  },
+  "spiderman-test-6695eae8": {
+    "title": "死亡人数超过十人的战役",
+    "question": "查询造成总死亡人数超过 10 人的战役，返回战役的 `id` 和 `name`。需要将 `battle`、`ship` 和 `death` 连接起来，其中 `battle`.`id` = `ship`.`lost_in_battle`，`ship`.`id` = `death`.`caused_by_ship_id`，再按战役汇总死亡人数。",
+    "hint": "先通过 `ship`.`lost_in_battle` 找到船只所属的战役，再通过 `death`.`caused_by_ship_id` 找到由这些船只造成的死亡记录。按战役分组后，对 `death`.`killed` 求和，并在分组后筛选总和大于 10 的战役。",
+    "result_description": "返回两列：`id` 和 `name`，分别表示战役编号和战役名称。结果不要求特定排序。"
+  },
+  "spiderman-train-20e075f5": {
+    "title": "最常见的行为事件类型",
+    "question": "查询出现次数最多的行为事件类型，返回事件类型代码和对应描述。需要将 `Behavior_Incident` 与 `Ref_Incident_Type` 连接，连接条件为 `Behavior_Incident`.`incident_type_code` = `Ref_Incident_Type`.`incident_type_code`，按事件类型分组统计出现次数。",
+    "hint": "`Behavior_Incident` 记录每次行为事件，`Ref_Incident_Type` 提供事件类型说明。连接后按 `incident_type_code` 和 `incident_type_description` 分组，统计每类事件出现次数，再按次数降序排列并只取第一条。",
+    "result_description": "返回两列：`incident_type_code` 和 `incident_type_description`。结果按事件出现次数降序排序，并只返回出现次数最多的一条记录。"
+  },
+  "spiderman-train-f3773d8e": {
+    "title": "查找多人同出生地",
+    "question": "在 `people` 表中，按 `Birth_Place` 分组，查询至少有两条人员记录共享的出生地。",
+    "hint": "只需要使用 `people` 表。先按 `Birth_Place` 分组，再统计每个出生地对应的人员数量，最后用分组后的条件筛选出人数不少于 2 的出生地。",
+    "result_description": "返回一列：`Birth_Place`。结果不要求特定排序。"
+  },
+  "spiderman-train-34bf605d": {
+    "title": "查找多本书作者",
+    "question": "在 `book` 表中，按 `Writer` 分组，查询写过多于一本书的作者。",
+    "hint": "只需要使用 `book` 表。以 `Writer` 作为分组字段，统计每位作者对应的图书记录数，并在分组后保留数量大于 1 的作者。",
+    "result_description": "返回一列：`Writer`。结果不要求特定排序。"
+  },
+  "spiderman-train-50945e38": {
+    "title": "查找兼容多浏览器的加速器",
+    "question": "查询 `Web_client_accelerator` 中兼容至少两个浏览器的网页加速器，返回加速器的 `id` 和 `name`。需要通过 `accelerator_compatible_browser` 表判断每个加速器兼容的浏览器数量。",
+    "hint": "将 `Web_client_accelerator.id` 与 `accelerator_compatible_browser.accelerator_id` 连接。连接后按加速器的 `id` 和 `name` 分组，统计每个加速器对应的兼容浏览器记录数，再筛选数量不少于 2 的分组。",
+    "result_description": "返回两列：`id`、`name`。结果不要求特定排序。"
+  },
+  "spiderman-train-6a94ab79": {
+    "title": "查找不确定率最高性别",
+    "question": "查询平均 `Unsure_rate` 最高的候选人性别。需要连接 `people` 和 `candidate`，按 `Sex` 分组后计算每个性别的平均不确定率。",
+    "hint": "通过 `people.People_ID` 与 `candidate.People_ID` 连接人员和候选人记录。按 `people.Sex` 分组，对每组的 `candidate.Unsure_rate` 求平均值，然后按平均值从高到低排序并取第一组。",
+    "result_description": "返回一列：`Sex`。结果应按平均 `Unsure_rate` 降序排序，并只返回排名第一的性别。"
+  },
+  "spiderman-test-24e8bfa5": {
+    "title": "查找有汽车制造商的国家",
+    "question": "查询至少拥有一个汽车制造商的国家，返回国家名称和国家编号。需要连接 `countries` 和 `car_makers`，根据制造商所属国家判断。",
+    "hint": "通过 `countries.CountryId` 与 `car_makers.Country` 连接国家和汽车制造商。按 `CountryName` 和 `CountryId` 分组，统计每个国家对应的制造商记录数，并保留数量至少为 1 的国家。",
+    "result_description": "返回两列：`CountryName`、`CountryId`。结果不要求特定排序。"
+  },
+  "spiderman-train-b75e3b59": {
+    "title": "查找放映次数最多导演",
+    "question": "查询所有电影排片中每日放映次数总和最高的导演。需要连接 `schedule` 和 `film`，按导演汇总 `Show_times_per_day`。",
+    "hint": "通过 `schedule.Film_ID` 与 `film.Film_ID` 连接排片和电影信息。按 `film.Directed_by` 分组，对每位导演相关排片的 `schedule.Show_times_per_day` 求和，再按总和从高到低排序并取第一名。",
+    "result_description": "返回一列：`Directed_by`。结果应按 `Show_times_per_day` 的总和降序排序，并只返回总放映次数最高的导演。"
+  },
+  "spiderman-train-fbc481a0": {
+    "title": "查找符合条件城市",
+    "question": "查询满足以下任一条件的城市名称：该城市在 `temperature` 表中的 `Feb` 温度高于 `Jun` 温度，或者该城市曾出现在 `hosting_city` 表中作为主办城市。",
+    "hint": "第一部分通过 `city.City_ID` 与 `temperature.City_ID` 连接，筛选 `Feb` 大于 `Jun` 的城市。第二部分通过 `city.City_ID` 与 `hosting_city.Host_City` 连接，找出曾作为主办城市的城市。最后合并两部分城市名称，并去除重复结果。",
+    "result_description": "返回一列：`City`。结果由两个查询集合合并得到，重复城市只保留一次；不要求特定排序。"
+  },
+  "spiderman-train-bcf8911a": {
+    "title": "查找多山峰国家",
+    "question": "在 `mountain` 表中，按 `Country` 分组，查询拥有多于一座山峰记录的国家。",
+    "hint": "只需要使用 `mountain` 表。以 `Country` 分组，统计每个国家对应的山峰记录数，并在分组后筛选数量大于 1 的国家。",
+    "result_description": "返回一列：`Country`。结果不要求特定排序。"
+  },
+  "spiderman-train-965ba362": {
+    "title": "女性成员最多的社团",
+    "question": "查询拥有女性学生成员数量最多的社团。将 Club、Member_of_club 和 Student 连接起来：通过 ClubID 关联社团与成员关系，通过 StuID 关联成员关系与学生；只统计 Student.Sex 为“F”的学生。按社团分组并找出女性成员数最多的一个社团。",
+    "hint": "先使用 Club.ClubID = Member_of_club.ClubID 连接社团和成员关系，再使用 Member_of_club.StuID = Student.StuID 连接学生。连接后用 Student.Sex 过滤女性学生，再按社团名称分组统计记录数，最后按统计数量降序取第一名。",
+    "result_description": "返回一列社团名称 ClubName。结果按女性成员数量降序排列，只保留数量最多的社团。"
+  },
+  "spiderman-train-75e9857b": {
+    "title": "欢乐时光超过两次的月份",
+    "question": "查询 happy_hour 表中欢乐时光活动次数超过 2 次的月份。按 Month 分组，统计每个月对应的活动记录数，并筛选出记录数大于 2 的月份。",
+    "hint": "先按照 happy_hour.Month 对记录分组，再对每组进行计数。分组后的数量条件应使用 HAVING，而不是 WHERE，因为该条件作用于聚合结果。",
+    "result_description": "返回符合条件的月份 Month。结果只包含欢乐时光记录数超过 2 次的月份，不要求额外排序。"
+  },
+  "spiderman-train-1691bedf": {
+    "title": "平均 GPA 最高的院系",
+    "question": "查询学生平均 GPA 最高的院系名称及其平均 GPA。将 STUDENT 与 DEPARTMENT 连接，连接条件为 STUDENT.DEPT_CODE = DEPARTMENT.DEPT_CODE；按院系分组，计算每个院系的平均 STU_GPA，并找出平均值最高的院系。",
+    "hint": "先通过两个表的 DEPT_CODE 建立院系与学生之间的连接。然后按 DEPARTMENT.DEPT_NAME 分组，对每组的 STUDENT.STU_GPA 求平均值，最后按平均 GPA 降序排列并取第一组结果。",
+    "result_description": "返回院系名称 DEPT_NAME 和该院系的平均 STU_GPA。结果按平均 GPA 降序排列，只保留平均 GPA 最高的院系。"
+  },
+  "spiderman-train-2c6e3416": {
+    "title": "辅修学生最多的院系",
+    "question": "查询被最多学生选作辅修院系的院系名称。将 Department 与 Minor_in 连接，连接条件为 Department.DNO = Minor_in.DNO；按院系名称分组，统计每个院系在 Minor_in 中的记录数，并找出数量最多的院系。",
+    "hint": "使用 Department.DNO = Minor_in.DNO 将院系与辅修记录关联。Minor_in 中每条记录表示一名学生选择一个院系作为辅修，因此可以直接按 Department.DName 分组并统计记录数，再按数量降序取第一名。",
+    "result_description": "返回院系名称 DName。结果按辅修记录数量降序排列，只保留被最多学生选作辅修的院系。"
+  },
+  "spiderman-train-8860bcaf": {
+    "title": "低薪员工的性别人数",
+    "question": "查询 salary 低于 50000 的员工，并按性别统计员工人数。先从 employee 表中筛选 Salary 小于 50000 的员工，再按照 Sex 分组计数。",
+    "hint": "Salary 小于 50000 的条件属于分组前的行过滤，应使用 WHERE。过滤完成后，再按 employee.Sex 分组，并使用 COUNT 统计每种性别的员工数量。",
+    "result_description": "返回员工性别 Sex 和对应的员工人数 COUNT(*)。结果不要求额外排序。"
+  },
+  "spiderman-train-5310f5b2": {
+    "title": "各公司的员工人数",
+    "question": "查询每家公司的名称及其员工人数。将 employment 与 people 连接，连接条件为 employment.People_ID = people.People_ID；再将 employment 与 company 连接，连接条件为 employment.Company_ID = company.Company_ID。按公司名称分组并统计员工记录数。",
+    "hint": "employment 是员工与公司的关联表。先通过 People_ID 确认员工，再通过 Company_ID 找到对应公司；之后按 company.Name 分组。每条 employment 记录代表一名员工在一家公司的任职关系，统计这些记录即可得到员工人数。",
+    "result_description": "返回公司名称 Name 和该公司的员工人数 COUNT(*)。结果按公司分组，不要求额外排序。"
+  },
+  "spiderman-train-13ec8ef7": {
+    "title": "被三家公司共用的总部",
+    "question": "查询被超过两家公司共用的总部地址。对 Companies 表中的 Headquarters 进行分组，统计每个总部对应的公司数量，并筛选公司数量大于 2 的总部。",
+    "hint": "由于公司名称和总部地址都在 Companies 表中，不需要连接其他表。先按 Companies.Headquarters 分组，再统计每组公司记录数，使用 HAVING 保留数量超过 2 的分组。",
+    "result_description": "返回总部地址 Headquarters。结果只包含对应公司数量超过 2 家的总部，不要求额外排序。"
+  },
+  "spiderman-test-25d61e46": {
+    "title": "2014年后演出最多的体育场",
+    "question": "查询 2014 年及以后举办演出次数最多的体育场名称和容量。将 concert 与 stadium 连接，连接条件为 concert.Stadium_ID = stadium.Stadium_ID；筛选 concert.Year 大于或等于 2014 的演出，按体育场名称和容量分组并统计演出次数。",
+    "hint": "先通过 Stadium_ID 将 concert 与 stadium 连接，再在分组前过滤 concert.Year >= 2014。按体育场的 Name 和 Capacity 分组，统计每个体育场的演出记录数，最后按统计结果降序排列并取第一名。",
+    "result_description": "返回体育场名称 Name 和容量 Capacity。结果按 2014 年及以后演出次数降序排列，只保留演出次数最多的体育场。"
+  },
+  "spiderman-train-b111faa6": {
+    "title": "查询警察最多县的城市",
+    "question": "从 city 表中查询属于警察人数最多县的城市名称。先在 county_public_safety 表中按 Police_officers 从高到低查找警察人数最多的县，并取得其 county_ID；再筛选 city 表中 county_ID 与该县相同的记录。",
+    "hint": "使用子查询先确定 Police_officers 最大的县及其 county_ID，再用外层查询根据 county_ID 筛选 city 表。这里不需要 JOIN，因为子查询已经返回了用于匹配的县编号。",
+    "result_description": "返回城市名称列 name。题目未要求特定排序方式。"
+  },
+  "spiderman-test-5157fa22": {
+    "title": "查询多名教师的家乡",
+    "question": "从 teacher 表中查询至少有两名教师共同拥有的家乡。按 Hometown 分组，并只保留每组教师数量不少于 2 的家乡。",
+    "hint": "先按 Hometown 对 teacher 表中的记录分组，再使用聚合计数统计每个家乡对应的教师人数，最后通过分组过滤条件保留计数大于或等于 2 的家乡。",
+    "result_description": "返回家乡列 Hometown。题目未要求特定排序方式。"
+  },
+  "spiderman-train-da98eb8a": {
+    "title": "发货文档最多的代理",
+    "question": "查询哪个发货代理运输的文档数量最多。需要从 `Ref_Shipping_Agents` 和 `Documents` 中获取数据，使用 `shipping_agent_code` 连接两张表，按 `shipping_agent_name` 分组统计对应的 `document_id` 数量，并返回文档数量最多的发货代理名称及其文档数量。",
+    "hint": "先用 `Documents.shipping_agent_code` 与 `Ref_Shipping_Agents.shipping_agent_code` 进行 JOIN，得到每个文档对应的发货代理。然后按 `Ref_Shipping_Agents.shipping_agent_name` 分组，统计每组中的 `Documents.document_id` 数量。最后按统计数量从高到低排序，并只保留数量最多的一条记录。",
+    "result_description": "结果应包含两列：`shipping_agent_name` 和文档数量。结果按文档数量降序排序，并只返回第一条记录。"
+  },
+  "spiderman-test-31cb1d20": {
+    "title": "使用最多的模板类型",
+    "question": "查询被最多文档使用的模板类型代码。需要从 `Templates` 和 `Documents` 中获取数据，使用 `template_id` 连接两张表，按 `template_type_code` 分组统计每种模板类型对应的文档数量，并返回文档数量最多的 `template_type_code`。",
+    "hint": "先用 `Templates.template_id` 与 `Documents.template_id` 进行 JOIN，确定每个文档使用的模板。然后按 `Templates.template_type_code` 分组，统计每种模板类型关联的文档数量。最后按统计数量从高到低排序，并只保留使用次数最多的一条记录。",
+    "result_description": "结果应包含一列：`template_type_code`。结果按对应文档数量降序排序，并只返回第一条记录。"
+  },
+  "spiderman-train-73e1c2df": {
+    "title": "筛选至少有三名员工的角色代码",
+    "question": "请查询 `Employees` 表，按 `role_code` 分组，找出员工数量不少于 3 名的角色代码。",
+    "hint": "先按照 `role_code` 对员工记录进行分组，再使用聚合函数统计每组的员工记录数，最后通过分组后的条件筛选出数量至少为 3 的角色。分组后的过滤应使用 HAVING，而不是普通的 WHERE。",
+    "result_description": "返回列 `role_code`，每行表示一个符合条件的角色代码。题目未指定排序要求。"
+  },
+  "spiderman-train-a34b099b": {
+    "title": "筛选包含多个文档的项目",
+    "question": "请查询 `Projects` 表中对应的项目，并与 `Documents` 表连接。连接条件是两表的 `project_id` 相等；按项目的 `project_id` 和 `project_details` 分组，筛选出关联文档数量超过 2 个的项目。",
+    "hint": "使用 JOIN 将 `Projects` 和 `Documents` 关联，连接键为两表共有的 `project_id`。连接后按项目编号和项目详情分组，并统计每个项目关联的文档记录数；在分组完成后，用 HAVING 保留文档数量大于 2 的项目。",
+    "result_description": "返回列 `project_id` 和 `project_details`，每行表示一个关联文档超过 2 个的项目。题目未指定排序要求。"
+  },
+  "spiderman-train-d6b65639": {
+    "title": "按城市统计戏剧工作坊群组",
+    "question": "查询每个城市中的戏剧工作坊群组数量。将 Addresses 与 Drama_Workshop_Groups 连接，连接条件为 Addresses.Address_ID = Drama_Workshop_Groups.Address_ID，并按 Addresses.City_Town 分组统计。",
+    "hint": "先使用 Address_ID 将 Addresses 与 Drama_Workshop_Groups 进行连接，再按照 City_Town 分组。对每个城市的连接结果进行计数，得到该城市对应的戏剧工作坊群组数量。",
+    "result_description": "返回 City_Town 和每个城市对应的群组数量。题目未指定排序要求。"
+  },
+  "spiderman-train-8abb81dd": {
+    "title": "筛选至少访问两次的景点",
+    "question": "查询被访问至少两次的旅游景点名称及其编号。将 Tourist_Attractions 与 Visits 连接，连接条件为 Tourist_Attractions.Tourist_Attraction_ID = Visits.Tourist_Attraction_ID，按景点名称和编号分组，并保留访问记录数不少于 2 的分组。",
+    "hint": "先通过 Tourist_Attraction_ID 连接 Tourist_Attractions 和 Visits，再按 Name 与 Tourist_Attraction_ID 分组。使用分组后的记录数量进行筛选，只保留计数大于或等于 2 的景点。",
+    "result_description": "返回 Name 和 Tourist_Attraction_ID 两列，仅包含访问次数至少为 2 的景点。题目未指定排序要求。"
+  },
+  "spiderman-train-d64849af": {
+    "title": "查询教师数较多的校区",
+    "question": "查询 `Campuses` 和 `faculty` 中，2002 年教师数 `faculty` 大于 Orange 县所有校区在 2002 年教师数最大值的校区名称。需要通过 `Campuses`.`id` 与 `faculty`.`campus` 连接，并只返回满足条件的 `campus`。",
+    "hint": "先连接 `Campuses` 和 `faculty`，连接键是 `Campuses`.`id` = `faculty`.`campus`。外层查询筛选 `faculty`.`year` = 2002。子查询也使用相同连接方式，并限定 `Campuses`.`county` = 'Orange' 和 `faculty`.`year` = 2002，用 `MAX(faculty)` 得到 Orange 县 2002 年的最大教师数，再在外层比较。",
+    "result_description": "结果只包含一列：`campus`，表示符合条件的校区名称；SQL 未指定排序要求。"
+  },
+  "spiderman-train-b6383c91": {
+    "title": "统计1989年后的图书类别",
+    "question": "查询 `book_club` 表中，`YEAR` 大于 1989 的图书记录，并按 `category` 分组，返回至少包含 2 条记录的图书类别。",
+    "hint": "先用 `WHERE` 筛选出 `YEAR` 大于 1989 的记录，再按 `category` 分组。每个分组内用记录数统计该类别在筛选后的图书数量，最后用 `HAVING` 保留数量不少于 2 的类别。",
+    "result_description": "结果只包含一列：`category`，表示满足条件的图书类别；SQL 未指定排序要求。"
+  },
+  "spiderman-train-e326353c": {
+    "title": "查询记录超过3条的投诉状态",
+    "question": "在 Complaints 表中，按 complaint_status_code 分组，统计每种投诉状态的记录数，筛选出记录数超过 3 条的 complaint_status_code。",
+    "hint": "先按照 complaint_status_code 分组，再统计每组的记录数；分组后的数量条件应使用 HAVING 过滤，而不是使用 WHERE。无需连接其他表。",
+    "result_description": "返回 complaint_status_code 列。题目未指定排序要求。"
+  },
+  "spiderman-train-aa40dde0": {
+    "title": "查询加州客户联系方式",
+    "question": "查询居住在 California 的客户姓名和电话号码。连接 Customers、Customer_Addresses 和 Addresses：使用 Customers.customer_id = Customer_Addresses.customer_id 关联客户与客户地址，再使用 Customer_Addresses.address_id = Addresses.address_id 关联地址；筛选 Addresses.state_province_county 等于 California 的记录。",
+    "hint": "先通过 customer_id 将 Customers 与 Customer_Addresses 连接，再通过 address_id 将 Customer_Addresses 与 Addresses 连接。连接完成后，使用 Addresses.state_province_county 过滤州、省或县为 California 的地址，最后从 Customers 中取客户姓名和电话号码。",
+    "result_description": "返回 customer_name 和 customer_phone 两列。题目未指定排序要求。"
+  },
+  "spiderman-train-cd073847": {
+    "title": "使用最常见支付方式的客户",
+    "question": "查询使用最常见支付方式的客户姓名。先统计 Customers 表中每种 payment_method 的客户数量，找出使用人数最多的支付方式，再筛选出使用该支付方式的客户，并按 customer_name 去重。",
+    "hint": "先通过子查询按 payment_method 分组，使用 COUNT(*) 统计每种支付方式的客户数量，并按数量降序取第一种。外层查询将 payment_method 与子查询结果进行匹配，再按 customer_name 分组以去除重复姓名。题目未指定排序方式。",
+    "result_description": "返回一列 customer_name，表示使用最常见支付方式的客户姓名。结果不要求特定排序。"
+  },
+  "spiderman-train-5d3f55e5": {
+    "title": "拥有至少两个账户的客户",
+    "question": "查询拥有至少 2 个账户的客户，返回其 customer_first_name 和 customer_id。连接 Accounts 表与 Customers 表时，使用两表共有的 customer_id 字段；按客户姓名和客户编号分组，并筛选账户数量不少于 2 的客户。",
+    "hint": "使用 JOIN 连接 Accounts 和 Customers，连接键是 Accounts.customer_id = Customers.customer_id。分组时保留 customer_first_name 和 customer_id，再用 COUNT(*) 统计每位客户对应的账户记录数；由于要根据聚合结果筛选，应使用 HAVING，而不是 WHERE。",
+    "result_description": "返回两列：customer_first_name 和 customer_id。结果仅包含账户数量大于或等于 2 的客户，不要求特定排序。"
+  },
+  "spiderman-train-06282be3": {
+    "title": "至少两个产品的类型",
+    "question": "查询 `Products` 表中包含至少两个产品的 `product_type_code`。按 `product_type_code` 分组，并只保留每组产品数量大于或等于 2 的产品类型代码。",
+    "hint": "先按照 `product_type_code` 对 `Products` 表记录分组，再统计每个分组中的产品记录数。由于筛选条件依赖分组后的数量，应在分组聚合之后进行过滤。",
+    "result_description": "返回一列：`product_type_code`。结果不要求指定排序。"
+  },
+  "spiderman-train-3e0d10b1": {
+    "title": "各产品类别投放数",
+    "question": "查询 `Mailshot_Campaigns` 表中每个不同 `product_category` 对应的 mailshot 记录数量。按 `product_category` 分组，统计每个产品类别下的记录数。",
+    "hint": "以 `product_category` 作为分组字段，对 `Mailshot_Campaigns` 表中的记录进行聚合计数。每个分组代表一个产品类别，计数结果表示该类别下的 mailshot 数量。",
+    "result_description": "返回两列：`product_category` 和该类别的记录数量。结果不要求指定排序。"
+  },
+  "spiderman-train-fde09223": {
+    "title": "查询至少拥有两张卡的客户",
+    "question": "查询所有至少拥有两张卡的客户，返回其 customer_id、customer_first_name 和 customer_last_name。需要将 Customers_Cards 与 Customers 按 customer_id 连接，并按客户分组后筛选卡片数量不少于 2 的客户。",
+    "hint": "使用 Customers_Cards 与 Customers 的 customer_id 作为 JOIN 键。按客户编号和姓名分组，以每个客户的卡片记录数作为聚合口径，再使用分组后的条件筛选出数量至少为 2 的客户。",
+    "result_description": "返回 customer_id、customer_first_name、customer_last_name 三列。题目未指定排序要求。"
+  },
+  "spiderman-train-8f172e0c": {
+    "title": "查询未担任正方的人员",
+    "question": "查询 people 表中没有在任何辩论中担任正方的人员，返回其 Name。判断依据是人员的 People_id 是否出现在 debate_people 表的 Affirmative 字段中。",
+    "hint": "先通过子查询获取 debate_people 中所有担任正方的 Affirmative 编号，再从 people 表中排除 People_id 出现在该编号集合中的人员。",
+    "result_description": "返回 Name 一列，列出从未担任辩论正方的人员姓名。题目未指定排序要求。"
+  },
+  "spiderman-train-ea6b1f4e": {
+    "title": "查询成员超过两人的国家",
+    "question": "请查询 member 表中成员人数超过 2 人的 Country。按 Country 分组统计成员数量，只保留统计结果大于 2 的国家。",
+    "hint": "以 member 表为查询对象，按照 Country 分组，并使用聚合函数统计每个国家的成员记录数；分组后过滤统计数量大于 2 的结果。",
+    "result_description": "返回列为 Country，仅返回成员人数超过 2 人的国家。题目未要求特定排序。"
+  },
+  "spiderman-train-a9ecfc13": {
+    "title": "查询至少有三位负责人出生的州",
+    "question": "请查询 head 表中至少有 3 位负责人出生的 born_state。按 born_state 分组统计负责人数量，只保留统计结果大于或等于 3 的州。",
+    "hint": "以 head 表为查询对象，按照 born_state 分组，并使用聚合函数统计每个州对应的负责人记录数；分组后过滤统计数量不少于 3 的结果。",
+    "result_description": "返回列为 born_state，仅返回至少有 3 位负责人出生的州。题目未要求特定排序。"
+  },
+  "spiderman-train-34b2416f": {
+    "title": "查询多客户购买的产品",
+    "question": "查询至少被两个不同客户购买过的产品名称。需要从 `Customer_Orders` 连接 `Order_Items`，连接条件为 `Customer_Orders`.`order_id` = `Order_Items`.`order_id`；再连接 `Products`，连接条件为 `Order_Items`.`product_id` = `Products`.`product_id`。按 `Products`.`product_name` 分组，筛选购买该产品的不同 `customer_id` 数量不少于 2 的产品。",
+    "hint": "先通过订单表和订单明细表找到每个客户购买过的商品，再通过商品表取得 `product_name`。聚合时以 `product_name` 为分组口径，使用不同 `customer_id` 的数量判断是否至少有两个客户购买。筛选聚合结果应放在分组之后。",
+    "result_description": "返回一列：`product_name`，表示符合条件的产品名称。结果不要求指定排序。"
+  },
+  "spiderman-train-86fdf018": {
+    "title": "查询无库存店铺",
+    "question": "查询没有任何设备库存记录的店铺名称。需要从 `shop` 表中查找 `Shop_ID` 不出现在 `stock` 表中的店铺，并返回这些店铺的 `Shop_Name`。",
+    "hint": "可以先用子查询取得 `stock` 表中已有库存记录的 `Shop_ID`，再在 `shop` 表中过滤掉这些店铺。外层查询负责返回店铺名称，子查询只用于判断店铺是否存在库存记录。",
+    "result_description": "返回一列：`Shop_Name`，表示没有设备库存的店铺名称。结果不要求指定排序。"
+  },
+  "spiderman-train-43629b5c": {
+    "title": "查找文档数量较多的类型",
+    "question": "请查询 Documents 表中包含文档数量超过 4 份的文档类型。按 document_type_code 分组统计每种类型的文档数量，并返回满足条件的 document_type_code。",
+    "hint": "先以 document_type_code 为分组字段，对 Documents 表中的记录进行分组；再统计每组的记录数。由于筛选条件依赖聚合后的数量，应在分组后使用聚合条件筛选出数量大于 4 的文档类型。",
+    "result_description": "结果只包含 document_type_code 一列，表示文档数量超过 4 份的文档类型；题目未要求排序。"
+  },
+  "spiderman-test-70ca9586": {
+    "title": "查找符合条件的专业人员",
+    "question": "请查询 Professionals 表中符合以下任一条件的专业人员：state 为 Indiana，或在 Treatments 表中对应的治疗记录数量超过 2 条。需要返回专业人员的 professional_id、last_name 和 cell_number。",
+    "hint": "可以分别处理两个条件后合并结果：第一个条件直接在 Professionals 表中按 state 过滤；第二个条件需要将 Professionals 与 Treatments 按 professional_id 连接，再按专业人员的 professional_id、last_name、cell_number 分组，统计其治疗记录数，并筛选数量超过 2 的人员。合并时应避免重复返回同一人员。",
+    "result_description": "结果包含 professional_id、last_name、cell_number 三列，表示符合任一条件的专业人员信息；题目未要求排序。"
+  },
+  "spiderman-train-4a7a8682": {
+    "title": "最大容量宿舍学生平均年龄",
+    "question": "查询住在学生容量最大的宿舍中的学生平均年龄。需要将 `Student` 与 `Lives_in` 按 `stuid` 连接，再将 `Lives_in` 与 `Dorm` 按 `dormid` 连接；只统计 `Dorm.student_capacity` 等于所有宿舍最大 `student_capacity` 的学生。",
+    "hint": "先用子查询在 `Dorm` 中找出最大的 `student_capacity`，再通过 `Lives_in` 把学生和宿舍关联起来。筛选出容量等于该最大值的宿舍后，对对应学生的 `age` 计算平均值。",
+    "result_description": "返回 1 列，为符合条件学生的平均 `age`；无需排序。"
+  },
+  "spiderman-train-40614419": {
+    "title": "员工数为二到四的地区",
+    "question": "查询居住员工数量在 2 到 4 人之间的 `state_province_county`。需要将 `Addresses` 与 `Staff` 按 `Addresses.address_id = Staff.staff_address_id` 连接，按 `Addresses.state_province_county` 分组，并保留每组员工数量在 2 到 4 之间的地区。",
+    "hint": "先用地址表和员工表的地址键建立连接，得到每位员工对应的 `state_province_county`。然后按该字段分组，用分组后的记录数统计每个地区的员工数量，并用分组过滤条件限制数量范围。",
+    "result_description": "返回 1 列：`state_province_county`；只包含员工数量在 2 到 4 之间的地区，结果无指定排序要求。"
+  },
+  "spiderman-train-85a4fd08": {
+    "title": "查询最受欢迎表单的政党邮箱",
+    "question": "查询使用最受欢迎表单的政党邮箱。最受欢迎的表单是指在 Party_Forms 中出现次数最多的 form_id；将 Parties 与 Party_Forms 按 party_id 连接，仅保留使用该 form_id 的记录，并按 party_email 去重。",
+    "hint": "先在 Party_Forms 中按 form_id 分组并统计每个表单的记录数，选出出现次数最多的 form_id。再将 Parties 与 Party_Forms 按 party_id 连接，用子查询得到的 form_id 过滤结果，最后按 party_email 分组以去除重复邮箱。",
+    "result_description": "返回 party_email 列。题目未要求排序。"
+  },
+  "spiderman-train-03b44195": {
+    "title": "查询选课人数超过两人的课程",
+    "question": "查询学生选课记录超过 2 条的课程描述和课程名称。将 Courses 与 Student_Course_Enrolment 按 course_id 连接，按 course_description 和 course_name 分组，并仅保留每组记录数大于 2 的课程。",
+    "hint": "先通过 course_id 将 Courses 与 Student_Course_Enrolment 连接，使每条匹配记录代表一条选课记录。再按 course_description 和 course_name 分组，使用 COUNT(*) 统计每组记录数，并在分组后过滤出数量大于 2 的结果。",
+    "result_description": "返回 course_description 和 course_name 两列。题目未要求排序。"
+  },
+  "spiderman-train-c90560f8": {
+    "title": "查找至少有两名代表的县",
+    "question": "查询至少有两条相关选举记录的县名。将 county 与 election 连接，连接条件为 county.County_id = election.District；按县名分组，并筛选分组后的记录数至少为 2。返回符合条件的 county.County_name。",
+    "hint": "先使用 JOIN 连接 county 和 election，并以 County_id 与 District 作为连接键；再按 County_name 分组，通过 COUNT(*) 统计每个县对应的记录数，最后使用 HAVING 筛选出数量至少为 2 的分组。分组后的数量条件应在聚合之后过滤。",
+    "result_description": "结果只包含 County_name 一列，表示符合条件的县名。题目未要求特定排序。"
+  },
+  "spiderman-train-326d2383": {
+    "title": "查找至少有三名代表的政党",
+    "question": "查询 representative 表中至少有三名代表的政党。按 Party 分组，统计每个政党对应的记录数，并筛选记录数至少为 3 的政党。返回符合条件的 Party。",
+    "hint": "先按照 Party 对 representative 表中的记录分组，再使用 COUNT(*) 统计每个政党的代表记录数；由于条件依赖聚合结果，应使用 HAVING 筛选出数量至少为 3 的分组，而不是在分组前使用 WHERE。",
+    "result_description": "结果只包含 Party 一列，表示至少有三条代表记录的政党。题目未要求特定排序。"
+  },
+  "spiderman-test-34e55545": {
+    "title": "统计各商店录用人数",
+    "question": "查询每个商店录用的员工数量，并返回对应的商店名称。需要将 `hiring` 表与 `shop` 表连接，连接条件为 `hiring`.`shop_id` = `shop`.`shop_id`，再按商店名称 `name` 分组统计。",
+    "hint": "先根据 `shop_id` 将 `hiring` 和 `shop` 连接，得到每条录用记录所属的商店；然后按 `shop`.`name` 分组，对每组中的录用记录数进行计数。",
+    "result_description": "结果应包含每个商店的录用员工数量和商店名称 `name`。题目未要求排序，结果顺序不限。"
+  },
+  "spiderman-train-40a4f6db": {
+    "title": "查询提名不少于两次的节日",
+    "question": "查询至少有两条艺术品提名记录的节日，返回节日编号和节日名称。需要从 `nomination` 表出发，分别通过 `Artwork_ID` 连接 `artwork` 表、通过 `Festival_ID` 连接 `festival_detail` 表，并按 `Festival_ID` 和 `Festival_Name` 分组筛选提名数量不少于 2 的节日。",
+    "hint": "先用 `nomination`.`Artwork_ID` = `artwork`.`Artwork_ID` 连接艺术品信息，再用 `nomination`.`Festival_ID` = `festival_detail`.`Festival_ID` 取得节日名称；分组口径是节日编号和节日名称，分组后用聚合计数筛选提名记录数至少为 2 的组。",
+    "result_description": "结果应包含节日编号 `Festival_ID` 和节日名称 `Festival_Name`。题目未要求排序，结果顺序不限。"
+  },
+  "spiderman-train-13b95a0a": {
+    "title": "投资至少两位创业者的投资者",
+    "question": "请查询 `entrepreneur` 表中投资过至少两位创业者的投资者。按 `Investor` 分组，统计每位投资者对应的记录数，只保留记录数不少于 2 的投资者。",
+    "hint": "先按照 `Investor` 分组，再使用聚合函数统计每组的记录数，最后通过分组后的条件过滤出记录数至少为 2 的分组。",
+    "result_description": "返回 `Investor` 列，表示符合条件的投资者。题目未规定排序要求。"
+  },
+  "spiderman-train-19f471ff": {
+    "title": "平均评分最高的商品",
+    "question": "请查询平均 `rank` 最高的商品名称和编号。将 `item` 表与 `review` 表通过 `i_id` 连接，按商品的 `title` 和 `i_id` 分组，计算每组的平均 `rank`，按平均值从高到低排序，并只返回排名第一的商品。",
+    "hint": "使用 `i_id` 作为 `item` 与 `review` 的 JOIN 键。连接后按 `title` 和 `i_id` 分组，对每组的 `rank` 计算平均值，再按平均值降序排列，并通过限制结果数量取得最高的一组。",
+    "result_description": "返回 `title` 和 `i_id` 两列，分别表示商品名称和编号。结果按平均 `rank` 从高到低排序，并仅保留第一条记录。"
+  },
+  "spiderman-train-211b00cd": {
+    "title": "未举办农场比赛的城市",
+    "question": "查询 `city` 表中没有举办过农场比赛的城市，返回这些城市的 `Official_Name`。判断依据是 `city` 表的 `City_ID` 不出现在 `farm_competition` 表的 `Host_city_ID` 中。",
+    "hint": "先从 `farm_competition` 表中找出所有作为举办城市的 `Host_city_ID`，再在 `city` 表中筛选 `City_ID` 不属于这些值的记录。这里使用子查询用于排除已经举办过比赛的城市。",
+    "result_description": "结果只包含一列：`Official_Name`。题目未要求排序，按查询默认顺序返回即可。"
+  },
+  "spiderman-train-2675d9be": {
+    "title": "至少两部电影的工作室",
+    "question": "查询 `film` 表中拥有至少两部电影的工作室，按 `Studio` 分组统计每个工作室的电影数量，并返回满足数量不少于 2 的 `Studio`。",
+    "hint": "以 `Studio` 作为分组字段，对每个工作室的电影记录数进行统计。分组后使用聚合条件筛选数量大于等于 2 的工作室。",
+    "result_description": "结果只包含一列：`Studio`。题目未要求排序，按查询默认顺序返回即可。"
+  },
+  "spiderman-train-6f2d8180": {
+    "title": "查询航程高于平均的飞机",
+    "question": "从 `aircraft` 表中查询所有 `distance` 大于该表平均 `distance` 的飞机，返回这些飞机的 `name`。",
+    "hint": "先用子查询在 `aircraft` 表中计算所有记录的平均 `distance`，再在外层查询中筛选 `distance` 大于该平均值的记录，最后取出对应的 `name`。",
+    "result_description": "结果只包含一列：`name`。题目未要求排序。"
+  },
+  "spiderman-test-2fcf3e1c": {
+    "title": "查询航班最多的航空公司",
+    "question": "查询拥有航班数量最多的航空公司。需要将 `airlines` 表与 `flights` 表连接，连接条件为 `airlines`.`uid` = `flights`.`Airline`，按 `airlines`.`Airline` 分组统计航班数量，并返回航班数量最多的航空公司名称。",
+    "hint": "先通过 `airlines`.`uid` 与 `flights`.`Airline` 建立航空公司和航班的对应关系，再按 `airlines`.`Airline` 分组，用每组记录数表示该航空公司的航班数量。将统计结果按航班数量从高到低排序，并只保留第一条记录。",
+    "result_description": "结果只包含一列：`Airline`。按航班数量降序排序，并返回排名第一的记录。"
+  },
+  "spiderman-train-91e3d77d": {
+    "title": "运营超过一班航班的公司",
+    "question": "查询运营航班数量超过 1 班的公司，返回公司的 id 和 name。将 operate_company 与 flight 连接，并使用 operate_company.id 与 flight.company_id 作为连接条件；按公司分组后，筛选航班数量大于 1 的公司。",
+    "hint": "先通过 operate_company.id = flight.company_id 建立公司与航班的对应关系，再按公司进行分组。使用聚合函数统计每组关联的航班数量，并在分组后过滤数量大于 1 的分组。",
+    "result_description": "返回 id 和 name 两列，分别表示公司的编号和名称。题目未要求特定排序。"
+  },
+  "spiderman-train-bd64f117": {
+    "title": "累计游戏时长不少于1000小时",
+    "question": "查询累计游玩时长不少于 1000 小时的游戏，返回游戏名称 gname。将 Plays_Games 与 Video_Games 连接，并使用 Plays_Games.gameid 与 Video_Games.gameid 作为连接条件；按游戏名称分组后，筛选 hours_played 总和大于或等于 1000 的游戏。",
+    "hint": "先通过 gameid 将 Plays_Games 中的游玩记录与 Video_Games 中的游戏信息对应起来，再按 gname 分组。对每个游戏的 hours_played 求和，并在分组后保留总时长不少于 1000 小时的游戏。",
+    "result_description": "返回 gname 一列，表示符合条件的游戏名称。题目未要求特定排序。"
+  },
+  "spiderman-train-ecc5cb20": {
+    "title": "至少两起伤害事故的比赛",
+    "question": "查询发生过至少两起伤害事故的比赛。需要从 game 表中返回比赛的 id、score 和 date，并通过 injury_accident 表统计每场比赛对应的伤害事故数量。连接条件为 injury_accident.game_id = game.id，按每场比赛的 id、score、date 分组，只保留事故数量不少于 2 的比赛。",
+    "hint": "先将 game 与 injury_accident 按 game.id 和 injury_accident.game_id 连接，得到每场比赛对应的伤害事故记录。然后以比赛的 id、score、date 为分组口径进行聚合，统计每组中的事故记录数。筛选聚合结果时应在分组之后判断数量是否大于等于 2。",
+    "result_description": "结果包含三列：id、score、date，分别表示比赛编号、比分和比赛日期。题目未要求特定排序。"
+  },
+  "spiderman-train-fc2d9b05": {
+    "title": "各公司加油站数量",
+    "question": "查询每个公司的名称及其对应的加油站数量。需要使用 station_company 表和 company 表，根据 station_company.company_id = company.company_id 进行连接，并按 company 表中的 company 字段分组，统计每个公司关联的加油站记录数。",
+    "hint": "先通过 company_id 将 station_company 与 company 连接，取得每条加油站归属记录对应的公司名称。再以 company.company 作为分组字段，对每个分组中的记录数进行计数，即为该公司的加油站数量。",
+    "result_description": "结果包含两列：company 和加油站数量统计值。题目未要求特定排序。"
+  },
+  "spiderman-train-ad3e639d": {
+    "title": "查找多人共有的家乡",
+    "question": "查询至少有两名体操运动员来自的家乡。将 gymnast 与 people 连接，连接条件为 gymnast.Gymnast_ID = people.People_ID，然后按 people.Hometown 分组，只保留人数不少于 2 的家乡。",
+    "hint": "先使用 JOIN 按 gymnast.Gymnast_ID = people.People_ID 关联两张表，再按 people.Hometown 分组。使用 COUNT(*) 统计每个家乡对应的记录数，并通过 HAVING 在分组后筛选出计数大于等于 2 的家乡。",
+    "result_description": "返回 Hometown 列，每行表示一个至少被两名体操运动员共享的家乡。题目未要求特定排序。"
+  },
+  "spiderman-train-c31449f5": {
+    "title": "查询符合条件的手术项目",
+    "question": "查询所有费用高于 1000 的手术项目，以及医生 John Wen 接受过培训的手术项目。第一部分从 Procedures 中筛选 cost > 1000 的项目；第二部分将 Physician、Trained_In 和 Procedures 连接，连接条件分别为 Physician.employeeid = Trained_In.physician、Procedures.code = Trained_In.treatment，并筛选 Physician.name = 'John Wen'。",
+    "hint": "分别查询费用超过 1000 的 Procedures，以及 John Wen 在 Trained_In 中对应的培训项目。第二部分需要通过 Physician.employeeid 与 Trained_In.physician 连接，再通过 Trained_In.treatment 与 Procedures.code 连接，最后按医生姓名过滤。使用 UNION 合并两部分结果，并去除重复的项目名称。",
+    "result_description": "返回 name 列，包含费用高于 1000 或 John Wen 接受过培训的手术项目名称。题目未要求特定排序。"
+  },
+  "spiderman-train-ead4e40d": {
+    "title": "查询高于平均薪资的员工",
+    "question": "从 employees 表中查询员工信息。筛选 salary 高于 employees 表全体员工平均 salary 的员工，并且这些员工所在的 department_id 必须属于至少有一名 first_name 包含字母 'J' 的员工所在部门。返回 employee_id、first_name、last_name 和 salary。",
+    "hint": "先用子查询计算 employees 表中所有员工的平均 salary，再筛选 salary 高于该平均值的员工。另一个子查询从 employees 表中找出 first_name 包含 'J' 的员工对应的 department_id，外层查询只保留 department_id 在这些部门中的员工。",
+    "result_description": "结果列为 employee_id、first_name、last_name、salary；题目未要求排序。"
+  },
+  "spiderman-train-bae138a6": {
+    "title": "查询日本机构首作者论文",
+    "question": "查询 Papers 表中的论文标题。要求论文的第一作者满足：在 Authorship 表中 authorder 等于 1，作者通过 authid 关联 Authors 表且 lname 为 'Ohori'，作者机构通过 instid 关联 Inst 表且 country 为 'Japan'。返回符合条件的 title。",
+    "hint": "从 Authors 出发，通过 authid 连接 Authorship，再通过 paperid 连接 Papers 获取论文标题，并通过 instid 连接 Inst 判断机构所在国家。先限定 Authorship.authorder 为 1 表示第一作者，再筛选 Authors.lname 为 'Ohori' 且 Inst.country 为 'Japan'。",
+    "result_description": "结果列为 title；题目未要求排序。"
+  },
+  "spiderman-train-c5525e47": {
+    "title": "查询费率最高的房间",
+    "question": "查询费率最高的房间，返回房间的完整名称、费率、入住日期和退房日期。将 Reservations 表与 Rooms 表连接，连接条件为 Reservations.Room = Rooms.RoomId；按查询结果中的房间名称、费率、入住日期和退房日期分组，并按费率降序排列后取第一条记录。",
+    "hint": "先使用 JOIN 连接 Reservations 和 Rooms，并以 Reservations.Room 与 Rooms.RoomId 作为连接键。查询所需的房间名称来自 Rooms，费率及日期来自 Reservations。由于结果按这些字段分组，应将所有返回字段纳入分组；最后按费率从高到低排序，并只保留最高的一条记录。",
+    "result_description": "返回 roomName、Rate、CheckIn 和 CheckOut 四列，分别表示房间完整名称、费率、入住日期和退房日期。结果按 Rate 降序排列，仅返回费率最高的记录。"
+  },
+  "spiderman-train-0b0bf2e2": {
+    "title": "查询单笔理赔金额最高的客户",
+    "question": "查询单笔理赔金额最高的客户姓名。将 Claim_Headers、Policies 和 Customers 依次连接：Claim_Headers.policy_id = Policies.policy_id，Policies.customer_id = Customers.customer_id。仅保留 amount_claimed 等于 Claim_Headers 表中最大 amount_claimed 的理赔记录，并返回对应客户信息。",
+    "hint": "先通过两个 JOIN 根据保单和客户的关联键，把理赔记录与客户信息连接起来。使用子查询在 Claim_Headers 表中计算 amount_claimed 的最大值，再筛选出金额等于该最大值的记录。这样可以保留所有并列的最高金额理赔记录。",
+    "result_description": "返回 customer_details 一列，表示单笔理赔金额最高的客户信息。题目未要求排序；如果存在多笔相同最高金额的理赔记录，应返回对应的所有客户记录。"
+  },
+  "spiderman-train-e1e2b8c1": {
+    "title": "查询高频使用服务",
+    "question": "查询在 First_Notification_of_Loss 中被使用次数超过 2 次的服务名称。需要将 First_Notification_of_Loss 与 Services 按 service_id 连接，按 service_name 分组统计使用次数，并只保留使用次数大于 2 的服务。",
+    "hint": "先通过 First_Notification_of_Loss.service_id = Services.service_id 将报案记录与服务信息关联起来；再以 Services 中的 service_name 作为分组字段，统计每个服务在 First_Notification_of_Loss 中出现的记录数；最后用分组后的过滤条件筛选次数超过 2 的服务。",
+    "result_description": "返回一列：service_name，表示符合条件的服务名称；结果不要求排序。"
+  },
+  "spiderman-train-d79abb77": {
+    "title": "查询多保单客户",
+    "question": "查询拥有超过 1 条保单记录的客户。需要将 Customers 与 Customer_Policies 按 Customer_id 连接，按客户信息和客户编号分组统计保单数量，并返回满足条件的客户详情和客户编号。",
+    "hint": "先使用 Customers.Customer_id = Customer_Policies.Customer_id 关联客户表和客户保单表；再按 customer_details 和 customer_id 对客户进行分组，统计每个客户关联到的 Customer_Policies 记录数；最后在分组结果中筛选记录数大于 1 的客户。",
+    "result_description": "返回两列：customer_details 和 customer_id，分别表示客户详情和客户编号；结果不要求排序。"
+  },
+  "spiderman-train-dfe25628": {
+    "title": "至少建三座桥的建筑师",
+    "question": "查询至少建造了3座桥的建筑师的id和name。使用architect表与bridge表连接，连接条件为architect.id = bridge.architect_id；按architect.id和architect.name分组，并筛选桥梁数量不少于3的分组。结果无需指定排序。",
+    "hint": "先将建筑师与其建造的桥梁记录关联起来，再按建筑师编号和姓名汇总，统计每位建筑师对应的桥梁记录数，只保留数量达到3条及以上的建筑师。",
+    "result_description": "返回建筑师的id和name两列；结果未指定排序。"
+  },
+  "spiderman-train-3814a534": {
+    "title": "获胜次数最多的飞机",
+    "question": "查询在比赛中作为获胜飞机次数最多的飞机名称。请从 `aircraft` 表取飞机名称 `Aircraft`，将 `aircraft` 表与 `match` 表连接，连接条件为 `aircraft`.`Aircraft_ID` 等于 `match`.`Winning_Aircraft`；按 `aircraft`.`Aircraft` 分组，按每个飞机作为获胜飞机出现的次数降序排序，并只返回排名第一的记录。",
+    "hint": "先通过飞机编号把飞机信息与比赛获胜飞机记录对应起来，再按飞机名称统计出现次数；最后根据统计次数从高到低排列，取最前面的飞机。",
+    "result_description": "返回一列：`Aircraft`，表示获胜次数最多的飞机名称。结果按该飞机作为获胜飞机出现的次数降序排序，并限制为 1 条记录。"
+  },
+  "spiderman-train-b21b4d45": {
+    "title": "统计对食物过敏的男学生人数",
+    "question": "查询性别（`sex`）为 `'M'` 且具有食物类型过敏记录的学生人数。使用 `Student` 表，并通过 `StuID` 与 `Has_Allergy` 表关联；`Has_Allergy` 表与 `Allergy_Type` 表通过 `Allergy` 字段连接，仅筛选 `Allergy_Type` 表中 `allergytype` 为 `'food'` 的记录。",
+    "hint": "先在过敏相关表中连接并筛选出过敏类型为食物的学生编号，再用这些学生编号筛选 `Student` 表中的男性学生，最后统计符合条件的学生记录数。",
+    "result_description": "返回一列人数统计结果，即符合条件的男性学生总数，使用 `COUNT(*)` 计算。"
+  },
+  "spiderman-train-63242b5d": {
+    "title": "查找参与人数最多的活动",
+    "question": "请查询参与学生人数最多的活动名称。将`Activity`表与`Participates_in`表连接，连接条件为`Activity.actID`等于`Participates_in.actID`；按活动名称分组，统计每组的参与记录数，按参与人数降序排序，并仅返回排名第一的活动。",
+    "hint": "先根据活动ID连接两张表，再按活动名称分组并统计每组记录数；将统计结果按降序排列，最后取第一条记录。",
+    "result_description": "返回列为`activity_name`，表示参与人数最多的活动名称；结果按参与人数降序排列，仅返回第一条记录。"
+  },
+  "spiderman-train-eb888ef4": {
+    "title": "查询故障超过2次的零件",
+    "question": "查询哪些零件的故障记录超过2条。连接 `Parts` 表和 `Part_Faults` 表，连接条件为 `Parts.part_id = Part_Faults.part_id`；按零件名称和零件ID分组，并筛选每组记录数大于2的零件。",
+    "hint": "先将两个表按照零件ID连接，再按零件名称和零件ID进行分组，使用记录计数统计每个零件的故障数量，并保留计数大于2的分组。",
+    "result_description": "返回零件名称 `part_name` 和零件ID `part_id`。题目未指定排序方式，因此结果不要求特定排序。"
+  },
+  "spiderman-train-24022ef3": {
+    "title": "查询最常见的公寓类型代码",
+    "question": "从表 `Apartments` 中查询出现次数最多的 `apt_type_code`。无需连接其他表，也不设置筛选条件；按 `apt_type_code` 分组，统计每组记录数，按记录数降序排列，并仅返回排名第一的结果。",
+    "hint": "先按 `apt_type_code` 对记录分组并统计每组数量，再依据统计数量从高到低排序，最后只保留第一组。",
+    "result_description": "返回一列 `apt_type_code`，表示出现次数最多的公寓类型代码；结果按该类型代码的出现次数降序确定，仅返回一条记录。"
+  },
+  "spiderman-train-d0710c47": {
+    "title": "查询身高低于平均值的人员",
+    "question": "从表 `people` 中查询身高（`height`）低于该表所有人员平均身高的人员姓名（`name`）。无需连接其他表、分组或排序。",
+    "hint": "先计算 `people` 表中所有人员的平均身高，再筛选出 `height` 小于该平均值的记录，最后返回对应的 `name`。",
+    "result_description": "返回列为 `name`，包含身高低于全体人员平均身高的人员姓名；题目未指定排序方式。"
+  },
+  "spiderman-train-405a026b": {
+    "title": "兼容最多加速器的浏览器",
+    "question": "查询兼容网页加速器数量最多的浏览器，返回其 id 和 name。连接 browser 表与 accelerator_compatible_browser 表，按浏览器 id 关联；按浏览器分组，并按照每个浏览器匹配的记录数降序排列，只返回排名第一的浏览器。",
+    "hint": "先通过浏览器 id 与兼容关系表建立连接，再按浏览器的 id 和 name 分组，统计每组的兼容记录数，按统计结果从多到少排序并取第一条。",
+    "result_description": "返回浏览器的 id 和 name 两列，结果按兼容的网页加速器数量降序排列，仅返回数量最多的浏览器。"
+  },
+  "spiderman-train-54c3b0eb": {
+    "title": "查询山峰数量最多的山脉",
+    "question": "查询表 `mountain` 中山峰数量最多的山脉。按 `Range` 分组，统计每个山脉包含的山峰数量，按统计数量降序排序，仅返回排名第一的山脉。",
+    "hint": "使用 `Range` 对记录进行分组，统计每组记录数；按统计结果从高到低排序，并限制返回一条记录。",
+    "result_description": "返回列 `Range`，表示山峰数量最多的山脉；结果按山峰数量降序排列，仅返回第一条记录。"
+  },
+  "spiderman-train-bbdff782": {
+    "title": "查询会员数超过5人的会员卡",
+    "question": "查询 `member` 表中每种 `Membership_card` 对应的会员数量，并筛选出会员数量超过5人的会员卡。",
+    "hint": "按 `Membership_card` 分组，统计每组的记录数，再使用分组筛选条件保留数量大于5的会员卡。",
+    "result_description": "返回 `Membership_card` 列，仅包含对应会员数量超过5的会员卡；题目未指定排序，结果顺序不作要求。"
+  },
+  "spiderman-train-6f9ee666": {
+    "title": "查询出版物超过一条的出版商",
+    "question": "查询 publication 表中拥有多条出版物记录的出版商。无需连接其他表，也不设置额外筛选；按 `Publisher` 分组，并仅保留记录数超过 1 的出版商。题目未指定排序。",
+    "hint": "先按照 `Publisher` 对 publication 表中的记录进行分组，再统计每组记录数，并筛选出统计结果大于 1 的分组。",
+    "result_description": "返回 `Publisher` 列，每行代表一个拥有多条出版物记录的出版商。结果未指定排序。"
+  },
+  "spiderman-train-1be12ef7": {
+    "title": "查找高容量影院聚集地点",
+    "question": "请从表 `cinema` 中查询 `capacity` 大于 300 的电影院，并按 `LOCATION` 分组，筛选出每个地点包含超过 1 家此类电影院的地点。结果只返回 `LOCATION` 列；题目未指定排序方式。",
+    "hint": "先使用 WHERE 筛选 `capacity` > 300 的记录，再按 `LOCATION` 分组，最后用 HAVING 统计每组记录数并保留数量大于 1 的地点。",
+    "result_description": "返回列为 `LOCATION`，表示拥有多家容量超过 300 的电影院的地点。结果不指定排序顺序。"
+  },
+  "spiderman-train-84bd56ea": {
+    "title": "举办活动最多的城市",
+    "question": "查询举办活动数量最多的城市。连接 city 表和 hosting_city 表，使用 city.city_id 与 hosting_city.host_city 进行匹配；按城市名称分组，统计每个城市举办的活动数量，并按活动数量降序排序，只返回排名第一的城市。",
+    "hint": "先将城市信息与举办活动的记录连接起来，再按城市名称分组并统计每组记录数，最后按照统计结果从高到低排序并取第一条。",
+    "result_description": "返回 city 表中的 city 列，结果按举办活动数量降序排列，仅包含举办活动数量最多的城市。"
+  },
+  "spiderman-train-eecf54a8": {
+    "title": "600专业成员最多的社团",
+    "question": "查询拥有最多“600”专业成员的社团。连接表 `Club`、`Member_of_club` 和 `Student`：通过 `Club.clubid = Member_of_club.clubid` 连接社团与社团成员关系，通过 `Member_of_club.stuid = Student.stuid` 连接成员关系与学生信息；筛选 `Student.major = '600'` 的学生，按 `Club.clubname` 分组，按每个社团的成员记录数降序排序，并只返回排名第一的社团。",
+    "hint": "先将社团、社团成员关系和学生信息连接起来，再筛选专业为“600”的学生。按社团名称分组后统计每组记录数，按照统计结果从多到少排序，最后取第一组。",
+    "result_description": "返回一列 `Club.clubname`，表示拥有最多“600”专业成员的社团名称；结果按成员数量降序排列，仅返回第一名。"
+  },
+  "spiderman-train-233fe3f8": {
+    "title": "查询符合条件的部门名称",
+    "question": "请从 `Department` 表中查询部门名称字段 `DName`：一类是 `Division` 为 'AS' 的部门；另一类是同时满足 `Division` 为 'EN' 且 `Building` 为 'NEB' 的部门。使用集合合并逻辑合并两类结果并去除重复值。本题不需要连接其他表、分组或排序。",
+    "hint": "分别筛选两组部门名称，再使用集合并操作合并查询结果。第一组只判断 `Division`，第二组同时判断 `Division` 和 `Building`。",
+    "result_description": "返回一列 `DName`，表示符合任一条件的部门名称。结果为两次查询结果的集合并集，重复的部门名称只保留一次；题目未指定排序，因此不要求特定顺序。"
+  },
+  "spiderman-train-11e349f2": {
+    "title": "查询位于休斯顿的部门",
+    "question": "查询位于 Houston 的部门名称。将 department 表与 dept_locations 表连接，连接条件为两表的 dnumber 相等；筛选 dept_locations.dlocation 为 'Houston' 的记录。无需分组，也无需排序。",
+    "hint": "先通过 dnumber 将部门基本信息与部门地点信息关联，再根据地点字段筛选 Houston，最后返回部门名称字段。",
+    "result_description": "返回 department.dname 列，表示部门名称；结果不指定排序顺序。"
+  },
+  "spiderman-train-5653c524": {
+    "title": "查找至少有两家公司的总部",
+    "question": "查询 company 表中至少对应两家公司的总部名称。无需连接其他表，也不设置额外筛选条件；按 Headquarters 字段分组，并使用分组后的公司数量筛选出记录数不少于 2 的总部。",
+    "hint": "先按总部字段进行分组，再统计每个总部对应的公司记录数，最后保留统计数量达到要求的分组。",
+    "result_description": "返回 Headquarters 列，每行表示一个至少有两家公司的总部。题目未指定排序，因此结果顺序不固定。"
+  },
+  "spiderman-train-2ac5902c": {
+    "title": "查询Robin CV的文档位置",
+    "question": "查询名称为“Robin CV”的文档所在位置名称。连接“All_Documents”表与“Document_Locations”表，连接条件为“document_id”相等；再连接“Ref_Locations”表，连接条件为“location_code”相等。筛选“All_Documents”表中“document_name”为“Robin CV”的记录。该查询不进行分组，也不指定排序。",
+    "hint": "先根据文档名称筛选目标文档，再通过“document_id”找到对应的位置编码，最后通过“location_code”关联位置名称。",
+    "result_description": "返回“Ref_Locations”表中的“location_name”列；结果不分组且不指定排序。"
+  },
+  "spiderman-train-89052718": {
+    "title": "按公司数量排序行业",
+    "question": "查询 `Companies` 表中的 `Industry`。无需连接其他表，不设置筛选条件；按 `Industry` 分组，并按照每个行业包含的公司数量从高到低排序。",
+    "hint": "先以行业字段作为分组依据，统计每个分组中的公司记录数，再用该统计数量进行降序排列；最终只展示行业字段。",
+    "result_description": "返回一列：`Industry`。结果按各行业对应的公司数量降序排列。"
+  },
+  "spiderman-train-3a753610": {
+    "title": "低犯罪率县的城市名称",
+    "question": "查询 `city` 表中属于犯罪率低于 100 的县的城市名称。通过 `city` 表的 `county_id` 与 `county_public_safety` 表的 `county_id` 进行对应筛选，仅保留 `county_public_safety` 表中 `Crime_rate` 小于 100 的县。不需要分组，题目未指定排序方式。",
+    "hint": "先从 `county_public_safety` 表筛选出 `Crime_rate` 小于 100 的县，再根据 `county_id` 判断 `city` 表中的城市是否属于这些县。",
+    "result_description": "返回 `city` 表的 `name` 列，即符合条件的城市名称。题目未指定结果排序，按数据库默认顺序返回。"
+  },
+  "spiderman-train-631bc548": {
+    "title": "高于平均价的产品名称",
+    "question": "从 `Products` 表中查询所有不重复的 `Product_Name`。不需要连接其他表；筛选条件为 `Product_Price` 高于 `Products` 表中所有产品的平均 `Product_Price`；不进行分组；不指定排序。",
+    "hint": "先用子查询计算 `Products` 表中 `Product_Price` 的平均值，再在外层查询中筛选价格高于该平均值的产品，并去除重复的产品名称。",
+    "result_description": "返回一列：`Product_Name`，表示价格高于平均价格的不同产品名称。结果不指定排序。"
+  },
+  "spiderman-train-7543270d": {
+    "title": "查找账户数最多的对账单",
+    "question": "查询关联账户数量最多的对账单，返回其 statement_id 和 statement_details。请从 Accounts 表与 Statements 表进行内连接，连接条件为两表的 statement_id 相等；按 statement_id 和 statement_details 分组，统计每个对账单关联的账户数量，并按统计数量降序排列，只返回排名第一的记录。",
+    "hint": "先将 Accounts 与 Statements 按 statement_id 连接，再以对账单的编号和详情分组，通过统计每组账户记录数确定关联账户数量，最后按数量从高到低排序并取第一组。",
+    "result_description": "返回 statement_id 和 statement_details 两列；结果按关联账户数量降序排列，仅保留账户数量最多的对账单。"
+  },
+  "spiderman-train-6a5538f6": {
+    "title": "统计拥有多个草稿副本的文档",
+    "question": "查询表 `Draft_Copies` 中每个文档的草稿副本数量，仅保留草稿副本数大于 1 的文档。按 `document_id` 分组统计，不需要连接其他表或额外筛选条件；题目未指定排序方式，因此结果顺序不作保证。",
+    "hint": "先按 `document_id` 将草稿副本分组，再统计每组的记录数，并使用分组后的条件筛选出计数大于 1 的文档。",
+    "result_description": "返回两列：`document_id`（文档 ID）和该文档的草稿副本数量。仅返回草稿副本数大于 1 的文档；未指定排序，结果顺序不保证。"
+  },
+  "spiderman-train-3a13a537": {
+    "title": "低信用评分客户贷款最多的分行",
+    "question": "查询向信用评分低于100的客户提供贷款总金额最高的银行分行名称。连接loan表与bank表，连接条件为loan.branch_id = bank.branch_id；再连接customer表，连接条件为loan.cust_id = customer.cust_id。筛选customer.credit_score < 100的贷款记录，按银行分行名称分组，计算每个分行的贷款总金额，并按贷款总金额降序排序，返回排名第一的分行。",
+    "hint": "先将loan表与bank表、customer表按照对应的分行编号和客户编号连接；使用credit_score筛选低于100的客户，再按分行名称分组并汇总贷款金额，按汇总结果降序排列，最后只保留第一条记录。",
+    "result_description": "返回1列：银行分行名称bname。结果按各分行贷款总金额降序排序，仅返回贷款总金额最高的分行。"
+  },
+  "spiderman-train-9825e67e": {
+    "title": "查询备注数为1至3条的事件",
+    "question": "查询 `Customer_Events` 表中备注数量在1到3条之间的事件。将 `Customer_Events` 表作为 `t1`，与 `Customer_Event_Notes` 表作为 `t2` 连接，连接条件为 `t1`.`Customer_Event_ID` = `t2`.`Customer_Event_ID`。按事件编号 `t1`.`Customer_Event_ID` 和属性编号 `t1`.`property_id` 分组，并筛选每组记录数在1至3之间的事件。",
+    "hint": "先根据 `Customer_Event_ID` 将事件表与事件备注表连接，再按事件编号和属性编号分组；使用聚合计数统计每个分组的备注数量，并保留计数在1到3之间的分组。",
+    "result_description": "返回 `Customer_Event_ID` 和 `property_id` 两列，分别表示事件编号和属性编号。题目中的查询未指定排序方式，因此结果不要求特定顺序。"
+  },
+  "spiderman-train-9d3178da": {
+    "title": "查询低于最高价的家具名称",
+    "question": "查询 furniture 表中家具的 name。将 furniture 表（别名 t1）与 furniture_manufacte 表（别名 t2）连接，连接条件为 t1.Furniture_ID = t2.Furniture_ID；筛选 t2.Price_in_Dollar 小于 furniture_manufacte 表中 Price_in_Dollar 的最高值的记录。该查询不进行分组，也未指定排序。",
+    "hint": "先使用聚合函数确定 furniture_manufacte 表中的最高价格，再将每条家具价格与该最高值进行比较，只保留价格更低的记录。",
+    "result_description": "返回列为 t1.name，即家具名称。查询未指定 ORDER BY，因此结果顺序不确定。"
+  },
+  "spiderman-train-cea99901": {
+    "title": "关联市政税记录的交叉引用编号",
+    "question": "查询至少关联一条 `Council_Tax` 记录的 `CMI_Cross_References` 数据。将 `CMI_Cross_References` 表（别名 `t1`）与 `Council_Tax` 表（别名 `t2`）连接，连接条件为两表的 `cmi_cross_ref_id` 相等；按 `t1.cmi_cross_ref_id` 和 `t1.source_system_code` 分组，并保留每组至少包含一条匹配记录的数据。返回交叉引用编号和来源系统代码。题目未指定排序方式。",
+    "hint": "先根据相同的 `cmi_cross_ref_id` 连接两张表，再按需要返回的两个字段分组；使用聚合计数判断每个分组是否至少存在一条匹配的 `Council_Tax` 记录。",
+    "result_description": "返回 `CMI_Cross_References.cmi_cross_ref_id` 和 `CMI_Cross_References.source_system_code` 两列，每行对应一个至少关联一条 `Council_Tax` 记录的分组。SQL 未指定 `ORDER BY`，因此结果顺序不作要求。"
+  },
+  "spiderman-train-6d33f193": {
+    "title": "按制造商统计产品平均价格",
+    "question": "查询每家制造商生产的所有产品的平均价格，并列出该制造商的名称。将 Products 表与 Manufacturers 表连接，连接条件为 Products.Manufacturer = Manufacturers.code；不添加额外筛选条件，按制造商名称分组。题目未要求排序。",
+    "hint": "使用 AVG 函数计算每组产品的 price 平均值，通过制造商编码将两张表关联，再按制造商名称进行分组。",
+    "result_description": "返回两列：每家制造商产品的平均价格（AVG(Products.price)）和制造商名称（Manufacturers.name），每行对应一家制造商；结果未指定排序。"
+  },
+  "spiderman-train-8e6d75f1": {
+    "title": "与至少3种酶相互作用的药品",
+    "question": "查询能够与至少3种酶发生相互作用的药品，返回其`id`和`trade_name`。从`medicine`表出发，连接`medicine_enzyme_interaction`表，连接条件为`medicine_enzyme_interaction.medicine_id`等于`medicine.id`；按药品的`id`和`trade_name`分组，仅保留相互作用记录数不少于3条的药品。",
+    "hint": "先将药品与药品-酶相互作用关系连接，再按每个药品的标识和贸易名称分组，使用聚合计数统计其相互作用记录数量，并通过分组筛选保留计数至少为3的药品。",
+    "result_description": "返回两列：药品的`id`和`trade_name`。题目中的查询未指定排序方式，因此结果顺序不确定。"
+  },
+  "spiderman-train-27a8f7b4": {
+    "title": "至少有2张照片的山",
+    "question": "查询至少拥有2张照片的山，返回 mountain 表中的 id 和 name。将 mountain 表与 photos 表连接，连接条件为 mountain.id = photos.mountain_id；按山的 id 和 name 分组，并筛选照片数量不少于2张。不指定排序方式。",
+    "hint": "先连接两张表，使每座山与其照片记录对应；再按山的 id 和 name 分组，使用聚合计数统计每组照片数量，并保留计数大于等于2的分组。",
+    "result_description": "返回两列：mountain.id 和 mountain.name。结果仅包含至少有2张照片的山；题目未指定结果排序。"
+  },
+  "spiderman-train-875bb5c9": {
+    "title": "最近上映电影的最高星级",
+    "question": "查询最新年份电影中的最高星级及其年份。连接 `Rating` 表和 `Movie` 表，连接条件为 `Rating.mID = Movie.mID`；筛选 `Movie.year` 等于 `Movie` 表中 `YEAR` 字段的最大值；按 `Movie.year` 分组。查询未指定排序方式。",
+    "hint": "先在 `Movie` 表中确定 `YEAR` 的最大值，以筛选最新年份的电影；再将 `Rating` 与 `Movie` 按 `mID` 连接，对筛选结果中的 `stars` 求最大值，并按电影年份分组。",
+    "result_description": "返回两列：最新年份电影中的最高星级 `MAX(Rating.stars)`，以及对应的年份 `Movie.year`。结果按 `Movie.year` 分组返回，未指定显式排序。"
+  },
+  "spiderman-train-63a66eae": {
+    "title": "查询比赛赛季中最常见的位置",
+    "question": "从 `match_season` 表中查询出现次数最多的 `POSITION`，按 `POSITION` 分组，按照每个位置的记录数降序排列，仅返回排名第一的位置。",
+    "hint": "先按 `POSITION` 对记录进行分组，再统计每组的记录数，按统计结果从多到少排序，最后只保留第一组。",
+    "result_description": "返回 `POSITION` 列，仅包含出现次数最多的位置；结果按该位置的记录数降序确定。"
+  },
+  "spiderman-train-10b40e30": {
+    "title": "查询多参与者事件",
+    "question": "查询 Events 表中参与者数量超过 1 名的事件，连接 Participants_in_Events 表，连接条件为 Events.Event_ID = Participants_in_Events.Event_ID；按事件的 event_id 和 event_details 分组，并使用聚合结果筛选参与者数量大于 1 的事件。不设置额外筛选条件，也不指定排序方式。",
+    "hint": "先将 Events 与 Participants_in_Events 按事件编号连接，再按每个事件的 event_id 和 event_details 分组，统计每组参与记录数，并保留记录数超过 1 的分组。",
+    "result_description": "返回 event_id 和 event_details 两列，分别表示事件编号和事件详情；结果不保证特定排序。"
+  },
+  "spiderman-train-115be73d": {
+    "title": "查询重复出现的音乐节类别",
+    "question": "请从 music_festival 表中查询出现次数超过 1 次的音乐节类别。不需要连接其他表；按 Category 字段分组，并筛选分组记录数大于 1 的类别。题目未指定排序方式，因此无需排序。",
+    "hint": "先按 Category 对音乐节记录进行分组，再统计每组的记录数，仅保留统计结果大于 1 的分组。",
+    "result_description": "返回 Category 列，每行表示一个出现次数超过 1 次的音乐节类别。结果未指定排序顺序。"
+  },
+  "spiderman-train-3b3847ae": {
+    "title": "查询至少有两名技师的团队",
+    "question": "请查询 technician 表中至少有两名技师的团队。按 Team 字段分组，统计每个团队的技师数量，并仅保留技师数量大于或等于 2 的团队。",
+    "hint": "先按 Team 字段对 technician 表中的记录进行分组，再统计每组记录数，最后使用 HAVING 筛选出记录数至少为 2 的团队。",
+    "result_description": "返回 Team 列，表示符合条件的团队名称。题目未指定排序方式，因此结果无需排序。"
+  },
+  "spiderman-train-6b44c5d7": {
+    "title": "查询未主持派对的主持人",
+    "question": "请从 `host` 表中查询在记录中没有主持过任何派对的主持人姓名。需要筛选出其 `Host_ID` 不存在于 `party_host` 表中 `Host_ID` 记录的主持人；无需连接、分组或排序。",
+    "hint": "先从 `party_host` 表中找出所有出现过的 `Host_ID`，再在 `host` 表中过滤掉这些主持人，只保留没有匹配记录的行。",
+    "result_description": "返回一列：`Name`，表示未主持过任何派对的主持人姓名；结果不要求排序。"
+  },
+  "spiderman-train-336aaed3": {
+    "title": "查询时长4分钟或英文歌曲",
+    "question": "查询所有歌曲名称：一部分来自将 files 表（别名 t1）与 song 表（别名 t2）连接的结果，连接条件为 t1.f_id = t2.f_id，并筛选 t1.duration LIKE '4:%'；另一部分来自 song 表中 languages = 'english' 的记录。合并两部分结果，返回符合任一条件的歌曲名称。题目未要求分组或排序。",
+    "hint": "先通过 f_id 连接 files 和 song，筛选时长字段以“4:”开头的歌曲；再从 song 表筛选语言为 english 的歌曲，最后合并两组歌曲名称并去除重复值。",
+    "result_description": "返回一列 song_name，表示符合条件的歌曲名称。结果未指定排序顺序。"
+  },
+  "spiderman-train-776b25ea": {
+    "title": "查询未报道事件的记者",
+    "question": "从 `journalist` 表中查询没有在 `news_report` 表中报道过任何事件的记者姓名。通过记者编号判断两表中的报道关系，只保留不存在对应报道记录的记者；本题不需要分组，结果无需指定排序。",
+    "hint": "先找出在 `news_report` 中出现过的记者编号，再从 `journalist` 中排除这些编号，最后返回剩余记者的姓名。",
+    "result_description": "返回 `journalist` 表的 `Name` 列，即未报道任何事件的记者姓名；题目未指定排序，结果顺序不作要求。"
+  },
+  "spiderman-train-c49d6673": {
+    "title": "查询至少有两场演出的地点",
+    "question": "查询 `performance` 表中至少安排了两场演出的地点。无需连接其他表，也无需设置普通筛选条件；按 `LOCATION` 分组，并使用分组后的记录数量筛选出数量不少于 2 的地点。题目未要求特定排序。",
+    "hint": "先按 `LOCATION` 对演出记录分组，再统计每组的记录数，最后保留统计结果大于或等于 2 的分组。",
+    "result_description": "返回一列 `LOCATION`，表示至少有两场演出的地点。结果未指定排序顺序。"
+  },
+  "spiderman-train-162f0933": {
+    "title": "至少有两名作案者的国家",
+    "question": "查询表 `perpetrator` 中每个国家的作案者数量，仅返回作案者数量至少为 2 的国家。按 `Country` 字段分组，并统计每组记录数；不设置排序要求。",
+    "hint": "先按国家分组，再统计每个国家对应的记录数量，最后筛选统计结果不小于 2 的分组。",
+    "result_description": "返回 `Country` 和该国家的作案者数量（记录数）两列，仅包含数量至少为 2 的国家；结果未指定排序。"
+  },
+  "spiderman-train-fb9f598b": {
+    "title": "按市场排名查询手机与地区",
+    "question": "查询每部手机的名称及其所在市场的地区。连接 phone_market、market 和 phone 三张表，通过 Market_ID 关联 phone_market 与 market，通过 Phone_ID 关联 phone_market 与 phone；不设置筛选条件，按市场的 Ranking 字段升序排列结果。",
+    "hint": "先从 phone_market 表出发，分别与 market 表和 phone 表进行连接，获取市场地区和手机名称；最后依据市场的 Ranking 字段进行升序排序。",
+    "result_description": "返回手机名称 Name 和市场地区 District 两列，按照市场 Ranking 从低到高排序。"
+  },
+  "spiderman-train-811d65c1": {
+    "title": "支付次数最多的预订退款",
+    "question": "查询发生支付次数最多的预订，返回该预订在 `Bookings` 表中的 `booking_id` 和 `amount_of_refund`。需要将 `Bookings` 表与 `Payments` 表通过 `booking_id` 连接，按 `booking_id` 和 `amount_of_refund` 分组，按每个分组对应的支付记录数量降序排序，并只取排序后的第一条记录。",
+    "hint": "先用 `booking_id` 将预订记录和支付记录关联起来，再统计每个预订对应的支付记录数量。由于需要返回退款金额，分组时同时包含 `booking_id` 和 `amount_of_refund`，最后选择支付次数最多的分组。",
+    "result_description": "返回两列：`booking_id` 表示预订编号，`amount_of_refund` 表示该预订的退款金额。结果按支付记录数量从多到少排序，并仅返回第一条记录。"
+  },
+  "spiderman-train-4c1297f9": {
+    "title": "查找超过3个定义使用的属性数据类型",
+    "question": "从表 `Attribute_Definitions` 中查询 `attribute_data_type`，按属性数据类型分组，仅保留对应属性定义数量超过 3 个的数据类型。",
+    "hint": "先按 `attribute_data_type` 对属性定义进行分组，再统计每组的记录数，并筛选出统计结果大于 3 的分组。",
+    "result_description": "返回列为 `attribute_data_type`，每行表示一种被超过 3 个属性定义使用的数据类型；题目未指定排序方式。"
+  },
+  "spiderman-train-b3f989fd": {
+    "title": "播出次数最多的节目",
+    "question": "查询播出次数最多的节目的名称。需要将 `program` 表与 `broadcast` 表连接，连接条件为 `program.program_id = broadcast.program_id`；按 `program.name` 分组，统计每个节目对应的播出记录数，并按统计次数降序排序，只返回排在第一位的节目。",
+    "hint": "先通过 `program_id` 将节目表和播出表关联起来，再以节目名称分组计算每组的播出记录数量，最后让数量最多的分组排在最前并限制返回一条记录。",
+    "result_description": "返回一列 `name`，表示播出次数最多的节目名称；结果按播出记录数降序排序，并只保留第一条。"
+  },
+  "spiderman-train-db6aaf89": {
+    "title": "查找使用超过3部手机的认证级别",
+    "question": "从`phone`表中查询被超过3部手机使用的`Accreditation_level`。按`Accreditation_level`分组，统计每个认证级别对应的手机数量，仅保留数量大于3的分组。题目未指定排序方式。",
+    "hint": "先按认证级别分组，再统计每组的记录数；使用分组筛选条件保留记录数超过3的认证级别。",
+    "result_description": "返回`Accreditation_level`列，每行表示一个被超过3部手机使用的认证级别。结果未指定排序，顺序不作要求。"
+  },
+  "spiderman-train-59d43541": {
+    "title": "查询至少有两项特征的产品",
+    "question": "查询至少具有两项特征的产品，返回产品编号和颜色描述。将 Products 表分别与 Ref_Colors 表、Product_Characteristics 表连接：通过 Products.color_code = Ref_Colors.color_code 获取颜色描述，通过 Products.product_id = Product_Characteristics.product_id 关联产品特征。按产品编号和颜色描述分组，仅保留特征记录数不少于 2 的产品。题目未指定排序方式，按数据库默认顺序返回。",
+    "hint": "先连接产品表、颜色参考表和产品特征表，再以产品编号和颜色描述作为分组依据；使用聚合计数统计每个产品的特征记录数，并在分组后筛选计数至少为 2 的产品。",
+    "result_description": "返回两列：Products.product_id 作为产品编号，Ref_Colors.color_description 作为颜色描述。每个产品对应一行，仅包含至少有 2 条特征记录的产品；未指定排序。"
+  },
+  "spiderman-train-f46e83f9": {
+    "title": "查询符合条件的建筑",
+    "question": "查询至少有两所成立于1880年之后的机构的建筑名称和高度。将表 building 与表 Institution 连接，连接条件为 building.building_id = Institution.building_id；筛选 Institution.founded > 1880 的机构；按建筑名称和建筑高度分组，并保留机构数量至少为2的建筑。查询未指定显式排序。",
+    "hint": "先连接 building 和 Institution 表，并只保留 founded 大于1880的机构。然后按建筑的 name 和 height_feet 分组，使用聚合计数筛选每组至少包含两条机构记录。",
+    "result_description": "返回 building.name 和 building.height_feet 两列，分别表示建筑名称和建筑高度。结果按查询执行的默认顺序返回，SQL 中未指定 ORDER BY 排序。"
+  },
+  "spiderman-train-ccd07d74": {
+    "title": "至少两场比赛的级别",
+    "question": "查询表 `race`，不需要连接其他表。按字段 `CLASS` 对比赛记录进行分组，筛选出每组比赛数量至少为 2 的比赛级别；不要求排序。",
+    "hint": "先以 `CLASS` 分组，再统计每个分组中的记录数，只保留记录数不少于 2 的分组。",
+    "result_description": "返回一列：`CLASS`，表示满足条件的比赛级别；结果无指定排序。"
+  },
+  "spiderman-train-cfce884b": {
+    "title": "查询多列车关联的铁路",
+    "question": "查询与一列以上列车相关联的铁路，连接 `railway` 表和 `train` 表，连接条件为 `railway.Railway_ID` 等于 `train.Railway_ID`。按铁路编号和铁路位置分组，仅保留关联列车数量大于 1 的铁路；不指定排序方式。",
+    "hint": "先将两张表按照铁路编号连接，再按铁路编号和位置进行分组，并统计每组中的列车记录数，最后用分组筛选条件保留数量超过 1 的组。",
+    "result_description": "返回 `Railway_ID` 和 `Location` 两列，分别表示铁路编号和铁路位置。结果仅包含关联了多于一列列车的铁路，未指定结果排序。"
+  },
+  "spiderman-train-2ea9128d": {
+    "title": "至少有两名球员的住所",
+    "question": "从`player`表中查询至少居住有两名球员的`Residence`。按`Residence`分组，筛选每组球员数量不少于2；题目未指定排序方式。",
+    "hint": "先按住所分组，再统计每个住所对应的球员数量，保留统计数量达到要求的分组。",
+    "result_description": "返回符合条件的`Residence`列，每个住所占一行；结果不要求特定排序。"
+  },
+  "spiderman-train-f69a9474": {
+    "title": "按学校类型统计校车数量",
+    "question": "连接 `school_bus` 表和 `school` 表，关联条件为 `school_bus.school_id = school.school_id`，查询每种学校类型及其对应的校车数量，按 `school.type` 分组。题目未指定筛选条件和排序方式。",
+    "hint": "先通过学校编号将校车与学校关联，再使用学校类型进行分组，并统计每组中的校车记录数。",
+    "result_description": "返回两列：学校类型 `type` 和该类型对应的校车数量。结果按学校类型分组展示，不指定额外排序。"
+  },
+  "spiderman-train-d672d12e": {
+    "title": "查询重复的学校宗派",
+    "question": "从 `school` 表中查询被多所学校共享的 `Denomination`。不需要连接其他表；按 `Denomination` 分组，并筛选出每组学校数量大于 1 的宗派；无需排序。",
+    "hint": "以 `Denomination` 作为分组依据，统计每个宗派对应的学校记录数，只保留记录数超过 1 的分组。",
+    "result_description": "返回一列：`Denomination`，表示被多所学校共享的宗派；结果不指定排序。"
+  },
+  "spiderman-train-8b61dc61": {
+    "title": "按飞行员军衔升序查询机队系列",
+    "question": "查询飞行员姓名及其驾驶过的飞机机队系列。使用 pilot_record 表连接 aircraft 表和 pilot 表：通过 pilot_record.Aircraft_ID 与 aircraft.Aircraft_ID 连接，通过 pilot_record.Pilot_ID 与 pilot.Pilot_ID 连接。返回结果按飞行员的 Rank 字段升序排列。",
+    "hint": "先从 pilot_record 表获取飞行员与飞机的对应记录，再分别连接 aircraft 表和 pilot 表取得机队系列与飞行员姓名，最后按照 pilot 表中的 Rank 字段进行升序排序。",
+    "result_description": "返回 Pilot_name 和 Fleet_Series 两列，分别表示飞行员姓名及其驾驶过的飞机机队系列；结果按照飞行员 Rank 升序排列。"
+  },
+  "spiderman-train-b98a458f": {
+    "title": "查询学生人数在2到30之间的专业",
+    "question": "查询表`Student`中每个`Major`对应的学生人数，筛选学生人数在2到30之间的专业。无需连接其他表，不设置额外筛选条件；按`Major`分组，不指定排序方式。",
+    "hint": "先按`Major`对`Student`表中的记录分组，再统计每组记录数，并使用分组后的条件筛选统计结果，使学生人数限定在2到30之间。",
+    "result_description": "返回两列：`Major`和该专业的学生人数。结果仅包含学生人数在2到30之间的专业，未指定排序。"
+  },
+  "spiderman-train-13248a07": {
+    "title": "查询高于平均入学人数学校的吉祥物",
+    "question": "查询入学人数高于所有学校平均入学人数的学校吉祥物。数据来自`School`表：先计算`enrollment`的平均值，再筛选`enrollment`大于该平均值的学校，返回其`mascot`。本题不需要连接、分组或排序。",
+    "hint": "使用子查询计算`School`表中`enrollment`的平均值，并在外层查询中将每所学校的`enrollment`与该平均值比较。",
+    "result_description": "返回符合条件学校的`mascot`列。题目未指定排序，因此结果不保证特定顺序。"
+  },
+  "spiderman-train-08aa40c5": {
+    "title": "查询最长工时项目的科学家",
+    "question": "请查询被分配到工时最长项目的科学家的 SSN 和姓名。将 AssignedTo 与 Projects 连接，依据 AssignedTo.project = Projects.code；再将 AssignedTo 与 Scientists 连接，依据 AssignedTo.scientist = Scientists.SSN。筛选 Projects.hours 等于所有项目中最大 hours 的记录。本题不需要分组，也未指定排序顺序。",
+    "hint": "先在 Projects 中确定最大的 hours，再筛选出工时等于该最大值的项目；通过 AssignedTo 找到分配到这些项目的科学家，最后关联 Scientists 获取其 SSN 和 name。",
+    "result_description": "返回两列：Scientists.SSN（科学家 SSN）和 Scientists.name（科学家姓名）。结果不要求分组，也没有指定排序顺序。"
+  },
+  "spiderman-train-15ceb17e": {
+    "title": "低于平均支票余额的账户",
+    "question": "查询支票账户余额低于所有支票账户平均余额的账户姓名。使用 `ACCOUNTS` 表与 `CHECKING` 表按 `custid` 连接，筛选 `CHECKING.balance` 小于 `CHECKING` 表中 `balance` 平均值的记录。",
+    "hint": "先在 `CHECKING` 表中计算全部支票账户的平均 `balance`，再将 `ACCOUNTS` 与 `CHECKING` 通过 `custid` 连接，并比较每个账户的支票余额是否低于该平均值。",
+    "result_description": "返回一列：`name`，表示符合条件的账户姓名；结果未指定排序。"
+  },
+  "spiderman-train-d0cb0910": {
+    "title": "查询拥有超过两名队长的班级",
+    "question": "请查询 captain 表中拥有超过两名队长的班级。按 CLASS 字段分组，统计每个班级的记录数，仅保留记录数大于 2 的班级。该查询不需要连接其他表，也不设置额外筛选条件或排序。",
+    "hint": "先按 CLASS 字段对 captain 表中的记录进行分组，再统计每组的记录数，并使用分组后的筛选条件保留统计结果大于 2 的组。",
+    "result_description": "返回 CLASS 列，表示拥有超过两名队长的班级。SQL 未指定排序方式，因此结果顺序不作要求。"
+  },
+  "spiderman-train-c9bb0416": {
+    "title": "拥有两艘以上船舶的国家",
+    "question": "查询表 `ship` 中拥有超过两艘船舶的国家。按 `Nationality` 分组，统计每个国家的船舶数量，仅保留船舶数量大于 2 的国家；本题不需要连接其他表，也不设置额外筛选条件和排序。",
+    "hint": "先按 `Nationality` 对 `ship` 表中的记录分组，再使用聚合函数统计每组记录数，最后通过分组筛选条件保留统计结果大于 2 的国家。",
+    "result_description": "返回符合条件的 `Nationality` 列。题目未指定排序，因此结果顺序不确定。"
+  },
+  "spiderman-train-f1005131": {
+    "title": "查找竞赛数量不超过五次的类型",
+    "question": "请查询竞赛表（competition）中竞赛类型（Competition_type）的种类，并按竞赛类型分组，仅返回竞赛次数不超过5次的竞赛类型。",
+    "hint": "先按照竞赛类型分组，再统计每组的记录数，并筛选统计结果不超过5的分组。",
+    "result_description": "返回列为 Competition_type，包含竞赛次数不超过5次的竞赛类型；题目未指定排序方式。"
+  },
+  "spiderman-train-667086da": {
+    "title": "拥有多条过山车的国家",
+    "question": "查询拥有多条过山车的国家名称。连接表 `country` 和 `roller_coaster`，连接条件为 `country.Country_ID = roller_coaster.Country_ID`。按 `country.Name` 分组，仅保留过山车数量大于 1 的国家；题目未指定结果排序。",
+    "hint": "先将国家与过山车按国家编号连接，再按国家名称分组，使用聚合计数统计每组的过山车数量，并筛选计数大于 1 的分组。",
+    "result_description": "返回列 `country.Name`，表示拥有多条过山车的国家名称。结果不要求特定排序。"
+  },
+  "spiderman-train-79c3653b": {
+    "title": "查询至少包含两种产品的类型代码",
+    "question": "查询 Products 表中至少包含两条产品记录的产品类型代码。按 Product_Type_Code 分组，并使用聚合计数筛选出记录数大于或等于 2 的分组；本题不需要连接其他表、额外筛选条件或指定排序。",
+    "hint": "先按 Product_Type_Code 对产品记录分组，再统计每组的记录数量，最后保留计数不小于 2 的分组。",
+    "result_description": "返回列为 Product_Type_Code，仅包含至少有两条产品记录的产品类型代码。题目未指定排序，结果顺序由数据库系统决定。"
+  },
+  "spiderman-train-e324575e": {
+    "title": "查询最大规模学院的试训球员",
+    "question": "请查询来自在校生人数（`enr`）最多学院的试训球员姓名。连接`Tryout`表和`Player`表，通过`pID`匹配；筛选`Tryout`.`cName`等于`College`表中按`enr`降序排列后排名第一的学院名称。该查询不需要分组，也未指定最终结果的排序方式。",
+    "hint": "先在`College`表中按`enr`从高到低确定学院名称，再将该名称用于筛选`Tryout`表；最后连接`Player`表，根据匹配的`pID`获取球员姓名。",
+    "result_description": "返回一列`pName`，表示符合条件的试训球员姓名。结果未指定排序顺序。"
+  },
+  "spiderman-train-e3ef7228": {
+    "title": "查询至少有两场风暴的地区",
+    "question": "查询至少关联两条风暴影响记录的地区名称。将`region`表（别名`t1`）与`affected_region`表（别名`t2`）连接，连接条件为`t1`.`region_id` = `t2`.`region_id`；不增加其他筛选条件，按`t1`.`region_name`分组，并筛选分组后记录数不少于2的地区。题目未指定排序方式。",
+    "hint": "先通过地区编号连接两个表，再按地区名称分组，使用分组后的记录数量筛选出至少有两条关联记录的地区。",
+    "result_description": "返回符合条件的地区名称列`t1`.`region_name`。SQL未指定排序，因此结果不要求特定顺序。"
+  },
+  "spiderman-train-6d80cfb2": {
+    "title": "注册学生数最多的课程",
+    "question": "查询注册学生人数最多的课程。连接 `Courses` 表和 `Student_Course_Registrations` 表，连接条件为 `Courses.course_id = Student_Course_Registrations.course_Id`；按课程名称分组，统计每门课程的注册记录数，按统计数量降序排序，并仅返回排名第一的课程。",
+    "hint": "先将课程表与选课注册表按课程编号连接，再按课程名称分组统计注册记录数，最后按统计结果从高到低排序并取第一条记录。",
+    "result_description": "返回注册人数最多的课程名称 `course_name`，结果按注册记录数降序排列，仅返回一门课程。"
+  },
+  "spiderman-train-88b8c7fe": {
+    "title": "平均参观人数超200的艺术家",
+    "question": "查询所有平均展览参观人数超过200的艺术家姓名。需要从exhibition_record连接exhibition，再连接artist；按artist.name分组，并使用平均attendance进行分组后筛选。结果不指定排序。",
+    "hint": "先通过exhibition_id将展览记录与展览信息关联，再通过artist_id关联艺术家；按艺术家姓名汇总后，计算每组attendance的平均值，并保留平均值大于200的分组。",
+    "result_description": "返回artist.name一列，表示符合条件的艺术家姓名；结果未指定排序。"
+  },
+  "spiderman-train-86c09538": {
+    "title": "查询授课学生数最多的教师",
+    "question": "查询授课学生数最多的教师的姓名。将表 `list` 与表 `teachers` 连接，连接条件为 `list.classroom` 等于 `teachers.classroom`；不设置筛选条件。按教师的 `firstname` 和 `lastname` 分组，统计每组对应的学生记录数，按统计数量降序排序，并只返回排名第一的教师。",
+    "hint": "先根据 classroom 将学生选课或班级记录与教师信息匹配，再按教师姓名分组并统计每组记录数。将统计结果从多到少排序后取第一条记录。",
+    "result_description": "返回两列：教师名 `firstname` 和姓氏 `lastname`。结果按教师对应的记录数降序排列，仅返回记录数最多的教师。"
+  },
+  "spiderman-train-12d8cd82": {
+    "title": "查询人口最多地区的商店",
+    "question": "查询位于人口最多地区的所有商店名称。将`store`表命名为`t1`，将`store_district`表命名为`t2`，并通过`t1`.`store_id` = `t2`.`store_id`进行连接。筛选`t2`.`district_id`等于按`city_population`降序排列后取得的第一个`district_id`。本查询不需要分组。",
+    "hint": "先在`district`表中按照`city_population`从高到低排序，并选出排名第一的地区，再将该地区的`district_id`与连接结果中的地区编号进行匹配，最后提取对应的商店名称。",
+    "result_description": "返回一列`t1`.`store_name`，表示人口最多地区中的商店名称。地区筛选依据`city_population`降序排序后确定的第一个地区；查询结果本身未指定额外排序。"
+  },
+  "spiderman-train-677e9778": {
+    "title": "曾取消购买food的客户",
+    "question": "查询曾经取消购买产品“food”的客户姓名。使用 `Customers` 表连接 `Orders`、`Order_Items` 和 `Products` 表，通过 `customer_id`、`order_id` 和 `product_id` 建立关联；筛选 `Order_Items.order_item_status` 为 `Cancel` 且 `Products.product_name` 为 `food` 的记录；按 `Customers.customer_name` 分组，并仅保留记录数至少为 1 的客户。",
+    "hint": "先从客户关联到订单、订单明细和产品，找到产品名为 `food` 且订单明细状态为 `Cancel` 的记录。再按客户姓名分组，用分组后的记录数判断该客户是否至少出现过一次符合条件的取消购买记录。",
+    "result_description": "返回一列 `customer_name`，表示曾取消购买产品 `food` 的客户姓名；结果按客户姓名分组，不指定排序。"
+  },
+  "spiderman-train-655fc1cc": {
+    "title": "2016年会员注册数最多的分店",
+    "question": "查询2016年会员注册记录最多的分店名称及其开业年份。连接membership_register_branch表和branch表，连接条件为branch_id相等；筛选membership_register_branch表中register_year为2016的记录；按分店名称和开业年份分组，统计每组记录数，并按统计数量降序排序，仅返回排名第一的分店。",
+    "hint": "先将会员注册记录与分店信息按照branch_id连接，再筛选注册年份为2016的记录。按分店名称和开业年份分组后统计记录数量，按数量从多到少排序，并只保留第一条结果。",
+    "result_description": "返回分店名称name和开业年份open_year两列，按2016年会员注册记录数降序排列，仅返回注册数最多的分店。"
+  },
+  "spiderman-train-0c0155c1": {
+    "title": "查找体育场不超过3座的国家",
+    "question": "请查询表 `stadium` 中登记的体育场数量不超过 3 座的国家。按 `country` 分组，统计每个国家的记录数，并筛选出计数小于或等于 3 的国家。本题不需要连接其他表，也不设置额外筛选条件或排序。",
+    "hint": "先按 `country` 对体育场记录分组，再使用分组后的记录数量进行筛选，只保留数量不超过 3 的分组。",
+    "result_description": "返回符合条件的 `country` 列，每个国家一行。参考 SQL 未指定排序，因此结果顺序不固定。"
+  },
+  "spiderman-train-13ac51ab": {
+    "title": "查询高降水量气象站",
+    "question": "查询最大降水量超过50的气象站，返回其id和local_authority。将weekly_weather表与station表连接，连接条件为weekly_weather.station_id = station.id；按station.id和station.local_authority分组，并筛选每个气象站的最大precipitation大于50。题目未指定排序方式。",
+    "hint": "先连接两张表以获取气象站信息，再按气象站的id和local_authority分组；使用聚合函数计算每组precipitation的最大值，并在分组筛选阶段保留最大值超过50的气象站。",
+    "result_description": "返回station表中的id和local_authority两列，仅包含最大precipitation超过50的气象站。结果未指定排序顺序。"
+  },
+  "spiderman-train-4e305305": {
+    "title": "查询至少两笔SALE交易的投资者",
+    "question": "请查询具有至少两笔交易类型代码为“SALE”的投资者，返回其投资者ID和详细信息。将表`Investors`与表`Transactions`连接，连接条件为`Investors`.`investor_id`与`Transactions`.`investor_id`相等；筛选`Transactions`.`transaction_type_code`为`'SALE'`的记录；按投资者ID和`Investor_details`分组，并仅保留交易数量不少于2笔的分组。题目未指定排序方式。",
+    "hint": "先连接投资者表和交易表，再筛选交易类型代码。分组时保留投资者ID及其详细信息，并使用聚合计数判断每位投资者的SALE交易数量是否达到两笔。",
+    "result_description": "返回两列：`investor_id`和`Investor_details`。每行对应一位至少有两笔`SALE`交易的投资者；SQL未指定ORDER BY，因此结果顺序不作要求。"
+  },
+  "spiderman-train-d8c3dfcd": {
+    "title": "查询符合条件项目的任务信息",
+    "question": "查询项目详情为 'omnis' 或至少有 3 条成果记录的项目，返回这些项目对应的 task_details、task_id 和 project_id。查询时连接 Tasks 与 Projects，连接条件为 t1.project_id = t2.project_id；对于至少有 3 条成果记录的项目，再连接 Project_Outcomes，连接条件为 t2.project_id = t3.project_id。第一类项目按 t2.project_details = 'omnis' 筛选，第二类项目按项目分组并筛选 COUNT(*) > 2，最后合并两类查询结果。题目未指定排序方式。",
+    "hint": "分别处理两种项目条件：一类直接根据 Projects 的 project_details 筛选，另一类连接 Project_Outcomes 后按项目及任务字段分组，并使用聚合计数筛选成果数量。两部分查询返回相同的三列，再合并结果。",
+    "result_description": "返回 task_details、task_id 和 project_id 三列。结果包含项目详情为 'omnis' 或成果数量大于 2 的项目对应任务；SQL 未指定 ORDER BY，因此返回顺序不确定。"
+  },
+  "spiderman-train-dfc3bed5": {
+    "title": "查询特定日期前报告的问题",
+    "question": "查询所有在 Lysanne Turcotte 报告的任意问题中最早报告日期之前被报告的问题，返回这些问题的 problem_id。查询时将 Problems 表与 Staff 表连接，连接条件为 Problems.reported_by_staff_id = Staff.staff_id；通过 Staff 表筛选 staff_first_name 为 Lysanne 且 staff_last_name 为 Turcotte 的记录，并使用其最早的 date_problem_reported 作为比较日期。外层查询筛选 date_problem_reported 早于该日期的问题。不进行分组，也不指定排序。",
+    "hint": "先在 Problems 与 Staff 连接后的记录中找出 Lysanne Turcotte 报告的问题的最早日期，再将所有问题的报告日期与该日期比较，只保留更早的记录。",
+    "result_description": "返回一列 problem_id，表示符合条件的问题编号；题目未指定结果排序。"
+  },
+  "spiderman-train-3755173a": {
+    "title": "有推文用户的平均粉丝数",
+    "question": "从 `user_profiles` 表中查询曾在 `tweets` 表发布过至少一条推文的用户，并计算这些用户的 `followers` 平均值。使用 `UID` 关联两张表，通过子查询筛选出出现在 `tweets` 表中的 `UID`；本题不进行分组，也不设置排序。",
+    "hint": "先从 `tweets` 表获取发布过推文的 `UID`，再在 `user_profiles` 表中保留这些用户，最后对其 `followers` 字段使用平均值聚合函数。",
+    "result_description": "返回一列 `followers` 平均值，表示曾发布过推文的用户的平均粉丝数。结果不分组、不排序。"
+  },
+  "spiderman-train-cea921af": {
+    "title": "至少两座教堂开业年份",
+    "question": "查询 `church` 表中至少有两座教堂开业的 `open_date`。不需要连接其他表；按 `open_date` 分组，并筛选每组记录数不少于 2 的分组；结果无需排序。",
+    "hint": "先以 `open_date` 作为分组依据，统计每个开业年份对应的教堂数量，再只保留数量达到至少两条记录的分组。",
+    "result_description": "返回一列：`open_date`，表示至少对应两座教堂的开业年份；结果未指定排序。"
+  },
+  "spiderman-train-dda9c54f": {
+    "title": "查询列车数量最多的车站",
+    "question": "查询列车数量最多的车站名称。将 train_station 表与 station 表连接，连接条件为 train_station.station_id = station.station_id；不设置额外筛选条件。按 station.name 分组，统计每个车站对应的列车记录数，按列车数量降序排序，并仅返回排名第一的车站。",
+    "hint": "先连接两个表获取车站名称，再按车站名称分组并统计每组记录数；使用降序排列使列车数量最多的车站位于最前，最后限制结果为一条。",
+    "result_description": "返回 station.name 列，即车站名称；结果按对应列车记录数降序排列，仅返回列车数量最多的一个车站。"
+  },
+  "spiderman-train-907fcf44": {
+    "title": "参与多个工作坊的作者",
+    "question": "查询在多个不同工作坊中有投稿记录的作者。将表`Acceptance`与表`submission`连接，连接条件为`Acceptance`.`Submission_ID` = `submission`.`Submission_ID`；按作者分组，仅保留对应不同`workshop_id`数量大于1的作者。题目未指定排序方式。",
+    "hint": "先通过投稿编号关联两个表，再按作者汇总其被接受记录对应的不同工作坊数量，使用分组后的条件筛选数量大于1的作者。",
+    "result_description": "返回列`Author`，每行一个符合条件的作者；结果不指定排序。"
+  },
+  "spiderman-test-558d2007": {
+    "title": "欧洲至少有3家汽车制造商的国家",
+    "question": "查询欧洲大陆中至少拥有3家汽车制造商的国家。连接表 `countries`、`continents` 和 `car_makers`：通过 `countries`.`Continent` = `continents`.`ContId` 连接大陆信息，通过 `countries`.`CountryId` = `car_makers`.`Country` 连接汽车制造商信息；筛选 `continents`.`Continent` 为 `'europe'` 的记录；按国家名称分组，并筛选每组汽车制造商数量不少于3家。SQL中未指定排序方式。",
+    "hint": "先将国家表与大陆表、汽车制造商表连接，再限定大陆名称为欧洲。按国家名称分组后使用聚合计数统计每个国家关联的汽车制造商数量，并保留计数至少为3的分组。",
+    "result_description": "返回列 `countries`.`CountryName`，表示符合条件的欧洲国家名称。结果按分组查询返回，SQL中未指定排序顺序。"
+  },
+  "spiderman-train-67225458": {
+    "title": "查询学生人数少于3人的专业",
+    "question": "查询表 `Student` 中每个 `Major` 的学生人数，仅返回学生人数少于3人的专业。按 `Major` 分组，并使用分组后的记录数进行筛选；题目未指定排序方式。",
+    "hint": "先按照 `Major` 对学生记录分组，再统计每组记录数，保留统计结果小于3的专业。",
+    "result_description": "返回列为 `Major`，每行表示一个学生人数少于3人的专业。结果未指定排序，数据库可按任意顺序返回。"
+  },
+  "spiderman-train-4d452652": {
+    "title": "查询低于平均招生规模的球队",
+    "question": "查询招生规模小于所有大学平均招生规模的大学对应球队名称。请从 `university` 表与 `basketball_match` 表连接查询，使用 `university.school_id = basketball_match.school_id` 进行连接；筛选 `university.enrollment` 小于 `university` 表中所有大学的平均 `enrollment` 的记录。无需分组，也不指定排序。",
+    "hint": "先计算 `university` 表中所有大学的平均 `enrollment`，再将每所大学的招生规模与该平均值比较，保留较小的大学。然后通过两表的 `school_id` 关联，取得对应的 `team_name`。",
+    "result_description": "返回一列 `team_name`，表示符合条件的大学对应的球队名称。题目未指定排序，因此结果顺序不固定。"
+  },
+  "spiderman-test-4fc68b09": {
+    "title": "文档最多的模板及类型代码",
+    "question": "查询使用次数最多的模板，返回其模板编号和类型代码。将 `Documents` 表与 `Templates` 表连接，连接条件为两表的 `template_id` 相等；按 `Documents`.`template_id` 和 `Templates`.`Template_Type_Code` 分组，统计每组文档数量，按文档数量降序排列，并仅返回排名第一的结果。",
+    "hint": "先通过 `template_id` 将文档与模板对应起来，再按模板编号和类型代码分组统计文档数，最后按统计数量从高到低排序并取第一条记录。",
+    "result_description": "返回两列：`template_id` 和 `Template_Type_Code`。结果按对应模板的文档数量降序排列，仅返回文档数量最多的一个模板。"
+  },
+  "spiderman-test-7c623d3a": {
+    "title": "查询2013年后演唱会最多的体育场",
+    "question": "查询2013年之后举办演唱会数量最多的体育场名称及其容量。将concert表与stadium表连接，连接条件为concert.stadium_id = stadium.stadium_id；筛选concert.year大于2013的记录；按体育场名称和容量分组；按照每个体育场举办的演唱会数量降序排序，仅返回排名第一的体育场。",
+    "hint": "先连接concert表和stadium表，再筛选year大于2013的演唱会记录。按体育场的name和capacity分组，使用聚合计数统计每组演唱会数量，并按计数结果降序排列，最后只保留第一条记录。",
+    "result_description": "返回两列：stadium.name和stadium.capacity，分别表示体育场名称和容量。结果按2013年之后举办的演唱会数量降序排列，仅返回演唱会数量最多的一个体育场。"
+  },
+  "spiderman-test-4775032f": {
+    "title": "查询未授课教师姓名",
+    "question": "从`teacher`表中查询尚未被安排教授课程的教师姓名。筛选`teacher`.`Teacher_id`不在`course_arrange`表的`Teacher_id`列表中的教师；本题不需要表连接、不需要分组，结果按默认顺序返回。",
+    "hint": "先确定`course_arrange`中已经被安排授课的教师编号，再从`teacher`表中排除这些编号，保留没有对应安排记录的教师。",
+    "result_description": "返回`teacher`表的`Name`列，即未被安排教授课程的教师姓名；题目未指定排序方式，因此不对结果进行排序。"
+  },
+  "spiderman-train-2c78d3c6": {
+    "title": "被淘汰超过三次的队伍",
+    "question": "查询遭遇淘汰次数超过3次的队伍。按队伍名称分组，统计每个队伍在Elimination表中的淘汰记录数，仅保留淘汰记录数大于3的队伍。",
+    "hint": "以Team字段作为分组依据，统计每组记录数量，并使用分组筛选条件保留数量超过3的队伍。",
+    "result_description": "返回Team列，即符合条件的队伍名称。SQL未指定排序方式，因此结果顺序不固定。"
+  },
+  "spiderman-test-8513cd10": {
+    "title": "损失Brig型船只的战役",
+    "question": "查询曾损失任意一艘 `Brig` 类型船只的战役，从 `battle` 表连接 `ship` 表，连接条件为 `battle.id = ship.lost_in_battle`；筛选 `ship.ship_type = 'Brig'`，去除重复记录。不进行分组，也未指定排序。",
+    "hint": "将战役与船只按照船只损失所在战役进行连接，再筛选船只类型为 `Brig` 的记录，最后返回不重复的战役信息。",
+    "result_description": "返回两列：战役编号 `battle.id` 和战役名称 `battle.name`。结果不包含重复组合，SQL 未指定排序，因此返回顺序不确定。"
+  },
+  "spiderman-train-00470727": {
+    "title": "非Sonoma县葡萄酒平均价格",
+    "question": "查询 `wine` 表中价格 `price` 的平均值，但排除其 `Appelation` 出现在以下集合中的葡萄酒：将 `appellations` 表（别名 `t1`）与 `wine` 表（别名 `t2`）按 `t1`.`Appelation` = `t2`.`Appelation` 连接，并筛选 `t1`.`County` = 'Sonoma' 所得到的 `Appelation`。本题不分组、不排序。",
+    "hint": "先在子查询中通过 `Appelation` 字段连接 `appellations` 和 `wine`，找出县名为Sonoma的产区；再在外层筛选出不属于这些产区的葡萄酒，最后对其 `price` 字段计算平均值。",
+    "result_description": "返回一行一列，列为 `AVG(`price`)`，表示符合条件的葡萄酒平均价格；结果不分组、不排序。"
+  },
+  "spiderman-test-1d63a9e8": {
+    "title": "拥有最多管弦乐团的唱片公司",
+    "question": "查询 `orchestra` 表中被最多管弦乐团共同归属的 `Record_Company`。按 `Record_Company` 分组，统计每个唱片公司对应的管弦乐团数量，并按数量从高到低排序，只返回排名第一的唱片公司。",
+    "hint": "先按 `Record_Company` 对管弦乐团记录分组，再比较每组记录数量，选择数量最大的分组。",
+    "result_description": "返回一列 `Record_Company`，表示对应管弦乐团数量最多的唱片公司；结果按该唱片公司的记录数量降序取第一条。"
+  },
+  "spiderman-test-4ad99b58": {
+    "title": "至少两人共有的国籍",
+    "question": "查询 `people` 表中被至少两个人共同拥有的 `Nationality`。按 `Nationality` 分组，并筛选出每组人数不少于 2 的国籍。",
+    "hint": "先根据 `Nationality` 对人员记录分组，再统计每个国籍对应的记录数，只保留计数达到至少 2 的分组。",
+    "result_description": "返回一列：`Nationality`，表示至少出现在两条人员记录中的国籍；结果未指定排序。"
+  },
+  "spiderman-test-a53563e6": {
+    "title": "未参观2010年后开馆博物馆的访客数",
+    "question": "查询没有参观过任何2010年以后开馆博物馆的访客数量。使用`visitor`表中的`id`与`visit`表中的`visitor_id`关联访客，使用`visit`表中的`Museum_ID`与`museum`表中的`Museum_ID`关联博物馆；筛选出未出现在参观过2010年以后开馆博物馆的访客集合中的访客，并统计其数量。",
+    "hint": "先连接`museum`和`visit`表，找出参观过`open_year`大于2010的博物馆的访客编号，再从`visitor`表中排除这些访客，最后进行计数。",
+    "result_description": "返回一行一列的统计结果，列值为符合条件的访客数量；题目未要求排序。"
+  },
+  "spiderman-test-be047a58": {
+    "title": "查询养狗但不养猫的学生",
+    "question": "请查询 Student 表中养有狗但没有养猫的学生，返回其 fname 和 age。查询时将 Student 与 Has_Pet 通过 stuid 连接，再将 Has_Pet 与 Pets 通过 petid 连接；筛选 Pets.pettype 为 'dog' 的记录，并排除 stuid 出现在同样连接关系且 pettype 为 'cat' 的学生。此查询不进行分组，也不指定排序。",
+    "hint": "先通过两次连接确定学生及其宠物类型，保留宠物类型为 'dog' 的学生；再使用子查询找出养猫学生的 stuid，并排除这些 stuid。",
+    "result_description": "返回两列：学生姓名 Student.fname 和年龄 Student.age。结果不进行分组，也不指定排序，保持查询结果的默认顺序。"
+  },
+  "spiderman-test-d89d3a9f": {
+    "title": "统计每位歌手的歌曲总销量",
+    "question": "查询每位歌手姓名及其歌曲的总销量。连接 singer 表和 song 表，连接条件为 singer.Singer_ID = song.Singer_ID；按歌手姓名分组计算歌曲 Sales 的总和。题目未指定结果排序。",
+    "hint": "先将两张表按照歌手 ID 连接，再按歌手姓名分组，并对每组歌曲的 Sales 字段求和。",
+    "result_description": "返回歌手姓名 Name 和其歌曲销售总额 SUM(Sales) 两列；结果按歌手姓名分组，但未指定排序顺序。"
+  },
+  "spiderman-test-fa34ff45": {
+    "title": "查询AirCon的特征类型",
+    "question": "请查询特征名称为 AirCon 的特征类型名称。需要从 Other_Available_Features 表出发，连接 Ref_Feature_Types 表，连接条件为 Other_Available_Features.feature_type_code = Ref_Feature_Types.feature_type_code；筛选 Other_Available_Features.feature_name 等于 'AirCon'；不需要分组或排序。",
+    "hint": "先在 Other_Available_Features 中定位 feature_name 为 AirCon 的记录，再通过 feature_type_code 与 Ref_Feature_Types 匹配，取对应的 feature_type_name。",
+    "result_description": "返回一列：feature_type_name，表示 AirCon 对应的特征类型名称；结果未指定排序。"
+  },
+  "spiderman-test-5428584f": {
+    "title": "查询至少含两门课程成绩的成绩单",
+    "question": "查询至少包含 2 条课程成绩记录的成绩单日期和成绩单编号。将 `Transcript_Contents` 表命名为 `t1`，将 `Transcripts` 表命名为 `t2`，通过两表的 `transcript_id` 字段进行连接；按成绩单日期和成绩单编号分组，并筛选每组记录数不少于 2 条。SQL 中未指定排序方式。",
+    "hint": "先连接 `Transcript_Contents` 和 `Transcripts`，再以成绩单日期和成绩单编号作为分组依据，使用聚合计数统计每张成绩单的课程成绩记录数，并在分组后保留计数至少为 2 的结果。",
+    "result_description": "返回 `transcript_date` 和 `transcript_id` 两列，分别表示成绩单日期和成绩单编号。结果按成绩单日期和成绩单编号分组筛选，未指定最终排序顺序。"
+  },
+  "spiderman-test-f5aceec3": {
+    "title": "查询学生人数不少于4人的年级",
+    "question": "从表 `Highschooler` 中查询学生人数至少为4人的年级。按字段 `grade` 分组，并使用分组后的学生数量进行筛选；本题不涉及表连接，也未指定结果排序。",
+    "hint": "先按 `grade` 对学生记录进行分组，再统计每组的记录数，仅保留统计结果不少于4的分组。",
+    "result_description": "返回字段 `grade`，表示符合条件的年级。题目未指定排序方式，因此结果顺序不作要求。"
+  },
+  "spiderman-test-b0a71c95": {
+    "title": "至少两票的参赛者",
+    "question": "查询在 `VOTES` 表中至少有两条投票记录的参赛者编号和姓名。将 `CONTESTANTS` 表与 `VOTES` 表按 `contestant_number` 连接，按 `t1.contestant_number` 和 `t1.contestant_name` 分组，并筛选投票记录数不少于 2 的分组；结果无需指定排序。",
+    "hint": "先通过 `contestant_number` 将参赛者信息与投票记录关联，再按参赛者编号和姓名分组，统计每个参赛者对应的投票记录数，并保留统计数量达到要求的分组。",
+    "result_description": "返回两列：`contestant_number` 表示参赛者编号，`contestant_name` 表示参赛者姓名；结果未指定排序。"
+  },
+  "spiderman-test-5a6b14bc": {
+    "title": "查询未播放指定动画的频道套餐",
+    "question": "查询表 `TV_Channel` 中所有没有播放任何由 Ben Jones 导演的动画片的电视频道，返回这些频道的 `package_option`。通过 `TV_Channel`.`id` 与 `Cartoon`.`channel` 关联判断频道是否播放相关动画片，仅筛选不存在匹配动画片的频道；本题不需要额外连接、分组或排序。",
+    "hint": "先在 `Cartoon` 表中找出 `directed_by` 为 Ben Jones 的动画片对应频道，再从 `TV_Channel` 表中排除这些频道，最后选择套餐选项字段。",
+    "result_description": "返回 `package_option` 列，表示符合条件的电视频道套餐选项。题目未指定排序，因此结果不保证特定顺序。"
+  },
+  "spiderman-test-84a3c536": {
+    "title": "查询英语或荷兰语为官方语言的国家",
+    "question": "请查询英语或荷兰语为官方语言的国家信息。使用 country 表与 countrylanguage 表连接，连接条件为 country.Code = countrylanguage.CountryCode；筛选 countrylanguage.Language 为“English”且 IsOfficial 为“T”，或 Language 为“Dutch”且 IsOfficial 为“T”。使用并集去除重复结果。本题不需要分组，也不指定排序。",
+    "hint": "先将 country 与 countrylanguage 按国家代码连接，再分别筛选两种语言对应的官方语言记录，最后合并两组查询结果并去除重复行。",
+    "result_description": "返回连接后两张表的全部列；结果包含英语或荷兰语为官方语言的国家及其语言信息，使用并集去重，不保证特定排序。"
+  },
+  "spiderman-train-02b90423": {
+    "title": "不属于任何期刊委员会的编辑姓名",
+    "question": "从表 editor 中筛选出不在任何 journal_committee 委员会中的编辑，并返回这些编辑的 Name。筛选条件是：editor.editor_id 不存在于 journal_committee.editor_id 的取值中。该查询不需要连接其他表，也不进行聚合；结果未指定排序方式，因此按数据库默认顺序返回。",
+    "hint": "先找出 journal_committee 中已经出现的 editor_id，再从 editor 表中排除这些编辑，仅保留其 editor_id 未出现在该集合中的记录。",
+    "result_description": "返回一个字段 Name，列出所有未加入任何期刊委员会的编辑姓名。"
+  },
+  "spiderman-train-3e27003f": {
+    "title": "最常见的出生地",
+    "question": "查询 people 表中出现人数最多的出生地。按 Birth_Place 字段对记录进行分组和聚合统计，计算每个出生地对应的记录数，按记录数降序排列，并仅返回排名第一的 Birth_Place。",
+    "hint": "使用 GROUP BY 按 Birth_Place 分组，使用 COUNT(*) 统计每组记录数，再按统计结果降序排序，最后只保留一条记录。",
+    "result_description": "返回 people 表中记录数最多的出生地 Birth_Place。"
+  },
+  "spiderman-train-25967e3e": {
+    "title": "查询平均月租金最高的学生地址",
+    "question": "请查询平均月租金最高的学生地址，返回其地址编号（address_id）和城市（city）。将 Addresses 表与 Student_Addresses 表连接，连接条件为两个表的 address_id 相等；按照地址编号和城市分组，计算每个地址的月租金平均值；按平均月租金降序排列，仅返回排名第一的地址。",
+    "hint": "先连接 Addresses 和 Student_Addresses 表，再按地址编号与城市分组并计算 monthly_rental 的平均值，最后按平均值从高到低排序并限制结果数量。",
+    "result_description": "返回一条记录，包含平均月租金最高的学生地址的 address_id 和 city。"
+  },
+  "spiderman-train-2bc479cd": {
+    "title": "查询学生人数最多的前3个院系",
+    "question": "查询学生人数最多的前3个院系，并返回每个院系的名称、地址以及学生人数。将 `STUDENT` 表与 `DEPARTMENT` 表连接，连接条件为 `STUDENT.dept_code` 等于 `DEPARTMENT.dept_code`；按院系名称和院系地址分组，统计每组的记录数作为学生人数；按照学生人数降序排列，并仅保留前3条结果。",
+    "hint": "先连接 `STUDENT` 和 `DEPARTMENT` 表，再按院系名称与地址分组并使用计数聚合统计学生人数，最后按统计结果从高到低排序并限制返回3条记录。",
+    "result_description": "返回3列：`dept_name` 表示院系名称，`dept_address` 表示院系地址，`COUNT(*)` 表示该院系的学生人数。结果按学生人数从高到低排列。"
+  },
+  "spiderman-train-31d37742": {
+    "title": "找出年龄高于平均年龄的朋友",
+    "question": "查询哪些人的朋友年龄高于所有人的平均年龄。返回这些朋友的姓名及其年龄，同时返回对应的人员姓名。结果中不得包含重复记录。具体来说，从 `Person` 表中获取每个人的 `name` 和 `age`，将其与 `PersonFriend` 表连接：使用 `Person`.`name` 等于 `PersonFriend`.`friend` 作为连接条件。计算 `Person`.`age` 的平均值，并筛选出年龄大于该平均值的记录。最终返回朋友姓名 `PersonFriend`.`name`、朋友关系中的姓名 `PersonFriend`.`friend` 以及年龄 `Person`.`age`。题目未要求特定的排序方式，因此无需添加排序。",
+    "hint": "先使用子查询计算 `Person` 表中 `age` 的平均值，再将 `Person` 与 `PersonFriend` 按照人员姓名和朋友姓名进行连接，最后筛选年龄大于平均值的记录，并去除重复结果。",
+    "result_description": "返回不重复的三列：`PersonFriend`.`name`、`PersonFriend`.`friend` 和 `Person`.`age`。这些记录表示其朋友年龄高于 `Person` 表中所有人员平均年龄的人员及其朋友年龄。题目未指定结果排序，因此返回顺序不确定。"
+  },
+  "spiderman-train-3866ef1f": {
+    "title": "查询至少举办过2场活动的政党名称",
+    "question": "请查询至少有2条活动记录的政党名称。需要从`party_events`表中筛选活动记录，并通过`t1.party_id = t2.party_id`与`party`表连接；按政党名称`t2.party_name`进行分组，使用`COUNT(*)`统计每个政党的活动数量，仅保留活动数量大于或等于2的政党，并按查询结果返回政党名称。",
+    "hint": "先将活动记录与政党信息表连接，再按政党名称分组并统计每组记录数，最后使用聚合条件筛选出数量不少于2的分组。",
+    "result_description": "返回至少有2条活动记录的政党名称，每个政党名称仅返回一次。"
+  },
+  "spiderman-train-c9193eee": {
+    "title": "查询被提名超过两部音乐剧的提名人",
+    "question": "从表 `musical` 中，找出被提名的音乐剧数量超过 2 部的提名人。按字段 `Nominee` 对记录进行分组，统计每位提名人的记录数，仅保留记录数大于 2 的提名人，并返回字段 `Nominee`。结果按照 `Nominee` 分组后输出，题目未指定额外排序规则。",
+    "hint": "按 `Nominee` 分组后，使用聚合函数统计每组的记录数量，并通过分组筛选条件保留数量大于 2 的结果。",
+    "result_description": "返回一个结果集，包含字段 `Nominee`，其中每一行是一位在表 `musical` 中出现次数超过 2 次的提名人。"
+  },
+  "spiderman-test-e8c35ce0": {
+    "title": "至少三种语言的国家",
+    "question": "查询每个使用至少 3 种语言的国家，返回该国家的 `Name` 以及对应的语言数量。需要将 `country` 与 `countrylanguage` 连接，连接条件为 `country`.`Code` = `countrylanguage`.`CountryCode`，并按国家名称分组统计语言数量。",
+    "hint": "先通过 `Code` 和 `CountryCode` 将国家表与国家语言表关联起来；再按 `country`.`Name` 分组，对每组中的 `countrylanguage`.`Language` 进行计数；最后用分组后的过滤条件保留语言数量大于 2 的国家。",
+    "result_description": "结果包含国家名称 `Name` 和语言数量统计列；题目 SQL 未指定排序要求。"
+  },
+  "spiderman-train-674bea1c": {
+    "title": "最常见景点类型",
+    "question": "查询游客景点中数量最多的景点类型，返回该类型的 `Attraction_Type_Description` 和 `Attraction_Type_Code`。需要将 `Ref_Attraction_Types` 与 `Tourist_Attractions` 连接，连接条件为两表的 `Attraction_Type_Code` 相等，并按景点类型描述和代码分组统计每类景点数量。",
+    "hint": "先用 `Attraction_Type_Code` 将景点类型参考表和游客景点表关联；再按 `Attraction_Type_Description` 与 `Attraction_Type_Code` 分组，统计每个类型对应的景点记录数；按统计数量从高到低排序，并只保留数量最多的一组。",
+    "result_description": "结果包含 `Attraction_Type_Description` 和 `Attraction_Type_Code` 两列；需要按每类景点数量降序排序，并返回排名第一的记录。"
+  },
+  "spiderman-train-8fdf568f": {
+    "title": "查询指定地区校区",
+    "question": "从 `Campuses` 表中查询校区名称 `campus`。筛选条件为：`LOCATION` 为 'Northridge' 且 `county` 为 'Los Angeles'，或者 `LOCATION` 为 'San Francisco' 且 `county` 为 'San Francisco'。返回符合任一条件的校区名称。",
+    "hint": "分别按两组地区条件筛选 `Campuses` 表：第一组同时匹配 `LOCATION` 和 `county`，第二组也同时匹配这两个字段。两组结果需要合并，并去除重复的校区名称。",
+    "result_description": "结果包含一列：`campus`，表示符合条件的校区名称。题目未要求排序。"
+  },
+  "spiderman-train-110f7ed0": {
+    "title": "图书数量最多出版社",
+    "question": "从 `book_club` 表中查询出版图书数量最多的出版社。按 `publisher` 分组，统计每个出版社对应的记录数量，并返回数量最多的出版社名称。",
+    "hint": "先按照 `publisher` 对 `book_club` 表分组，再统计每组的记录数。根据统计数量从高到低排序，最后只保留排名第一的出版社。",
+    "result_description": "结果包含一列：`publisher`，表示图书数量最多的出版社。结果按出版社图书数量降序判断，并只返回第一条记录。"
+  },
+  "spiderman-train-9db4b244": {
+    "title": "查询最低价产品的处理员工",
+    "question": "查询处理最低价产品相关投诉的员工姓氏。将 Staff、Complaints 和 Products 连接：使用 Staff.staff_id = Complaints.staff_id 关联处理投诉的员工，使用 Complaints.product_id = Products.product_id 关联被投诉的产品；按 Products.product_price 从低到高排序，只返回最低价产品对应的一名员工。",
+    "hint": "先通过 Staff.staff_id 和 Complaints.staff_id 连接员工与投诉，再通过 Complaints.product_id 和 Products.product_id 连接投诉与产品。连接完成后，按 Products.product_price 升序排列，并取排序后的第一条记录。",
+    "result_description": "返回一列 Staff.last_name，表示员工姓氏；结果按 Products.product_price 从低到高排序，只保留最低价产品对应的第一条记录。"
+  },
+  "spiderman-train-eede4bc0": {
+    "title": "查询最常用的付款方式",
+    "question": "查询 Customers 表中使用次数最多的 payment_method。按 payment_method 分组，统计每种付款方式对应的记录数，按统计数量从高到低排序，只返回使用次数最多的一种付款方式。",
+    "hint": "以 Customers.payment_method 为分组依据，对每组记录进行计数；再按每组的记录数降序排列，最后取第一组。这里不需要连接其他表，也不需要额外筛选条件。",
+    "result_description": "返回一列 Customers.payment_method，表示使用次数最多的付款方式；结果按各付款方式的记录数降序排序，只保留第一条记录。"
+  },
+  "spiderman-train-b42a0d5e": {
+    "title": "查询指定城市地址",
+    "question": "从 `Addresses` 表中查询 `address_content`。筛选条件为：`city` 为 'East Julianaside' 且 `state_province_county` 为 'Texas'，或者 `city` 为 'Gleasonmouth' 且 `state_province_county` 为 'Arizona'。返回符合任一条件的地址内容。",
+    "hint": "需要在 `Addresses` 表中分别判断城市和州县字段的组合条件。可以把两个地点条件合并为“或”逻辑，也可以分别查询后合并结果；注意每个城市必须与对应的 `state_province_county` 配对。",
+    "result_description": "结果只包含一列：`address_content`。题目未要求排序，结果顺序不限。"
+  },
+  "spiderman-train-772081db": {
+    "title": "查询交易不少于四次账户",
+    "question": "从 `Financial_Transactions` 表和 `Accounts` 表中查询账户信息。使用 `account_id` 将两表连接，按账户分组，筛选交易记录数量至少为 4 的账户，返回账户的 `account_id` 和 `account_name`。",
+    "hint": "先通过 `Financial_Transactions.account_id` 与 `Accounts.account_id` 连接，取得账户名称；再按账户编号和账户名称分组。聚合时统计每个账户对应的交易记录数，并在分组后筛选数量不少于 4 的账户。",
+    "result_description": "结果包含两列：`account_id`、`account_name`。题目未要求排序，结果顺序不限。"
+  },
+  "spiderman-train-b8f44e2b": {
+    "title": "查询客户地址历史",
+    "question": "查询每条客户地址历史记录对应的客户名称、地址所在城市、起始日期和结束日期。需要从 Customer_Address_History 出发，通过 customer_id 连接 Customers，通过 address_id 连接 Addresses，返回 customer_name、city、date_from 和 date_to。",
+    "hint": "先以 Customer_Address_History 作为地址历史明细表；使用 Customer_Address_History.customer_id 与 Customers.customer_id 连接，取得客户名称；再使用 Customer_Address_History.address_id 与 Addresses.address_id 连接，取得地址城市。该题不需要筛选、分组或聚合，只需返回每条历史记录对应的信息。",
+    "result_description": "结果应包含 customer_name、city、date_from、date_to 四列；题目未要求排序，可不指定排序规则。"
+  },
+  "spiderman-train-5282c319": {
+    "title": "统计邮寄结果数量",
+    "question": "按 Mailshot_Customers 表中的 outcome_code 分组，统计每种 outcome_code 对应的 mailshot 记录数量，并返回 outcome_code 及其数量。",
+    "hint": "使用 Mailshot_Customers 作为唯一查询表。先按 outcome_code 分组，再对每个分组中的记录数进行统计。这里的统计口径是每个 outcome_code 下的 Mailshot_Customers 记录总数，不需要连接其他表，也不需要额外筛选。",
+    "result_description": "结果应包含 outcome_code 和对应的记录数量两列；题目未要求排序，可不指定排序规则。"
+  },
+  "spiderman-train-90c11ff7": {
+    "title": "统计各卡类型交易数",
+    "question": "查询每种 `card_type_code` 对应的交易数量。需要将 `Financial_Transactions` 与 `Customers_Cards` 连接，连接条件为 `Financial_Transactions.card_id = Customers_Cards.card_id`，再按 `Customers_Cards.card_type_code` 分组统计交易记录数。",
+    "hint": "先通过 `card_id` 将交易记录与客户卡信息关联起来，这样每笔交易都能对应到所属的 `card_type_code`。然后以 `card_type_code` 作为分组字段，统计每组中的交易记录数量。",
+    "result_description": "返回 `card_type_code` 和对应的交易数量两列；结果不要求排序。"
+  },
+  "spiderman-train-ddf3d953": {
+    "title": "查询反方人员辩论信息",
+    "question": "查询在辩论中担任反方的人员姓名，以及对应辩论的日期和场地。需要连接 `debate_people`、`debate` 和 `people`：`debate_people.Debate_ID = debate.Debate_ID`，并通过 `debate_people.Negative = people.People_ID` 找到反方人员。",
+    "hint": "先用 `Debate_ID` 将辩论参与信息与辩论基本信息关联，取得辩论的 `Date` 和 `Venue`；再用 `Negative` 字段连接到 `people.People_ID`，取得反方人员的 `Name`。最后按人员姓名升序排列。",
+    "result_description": "返回 `Name`、`Date`、`Venue` 三列；结果需要按 `Name` 的字母升序排序。"
+  },
+  "spiderman-train-862b8b19": {
+    "title": "未参加轮次的成员",
+    "question": "查询 `member` 表中没有参加过任何 `round` 记录的成员，返回这些成员的 `Name`。判断条件是 `member` 表的 `Member_ID` 不出现在 `round` 表的 `Member_ID` 中。",
+    "hint": "先从 `round` 表中找出所有已经参加过轮次的 `Member_ID`，再在 `member` 表中筛选出 `Member_ID` 不在这些编号范围内的记录。这里不需要聚合，子查询用于提供已参与成员的编号集合。",
+    "result_description": "结果只包含一列：`Name`。题目未要求排序，按查询默认顺序返回。"
+  },
+  "spiderman-train-e65140f5": {
+    "title": "部门建立最多的年份",
+    "question": "查询 `department` 表中部门建立数量最多的年份，按 `creation` 分组统计每个年份对应的部门数量，并返回数量最多的那个 `creation`。",
+    "hint": "以 `creation` 作为分组字段，统计每个 `creation` 下的部门记录数。然后按统计数量从高到低排序，只保留排名第一的年份。过滤顺序是先分组聚合，再根据聚合结果排序并限制返回数量。",
+    "result_description": "结果只包含一列：`creation`。需要按部门数量降序排序，并只返回第一条记录。"
+  },
+  "spiderman-train-eac95da8": {
+    "title": "平均价格较高的产品类型",
+    "question": "在 Products 表中，按 product_type_code 对产品分组，计算每个产品类型的平均 product_price，并找出其平均价格高于 Products 表中所有产品整体平均 product_price 的产品类型。返回符合条件的 product_type_code。",
+    "hint": "先在子查询中计算 Products 表所有记录的整体平均 product_price；外层查询按 product_type_code 分组，计算每组的平均 product_price；使用 HAVING 在分组聚合后筛选出组平均价格高于整体平均价格的产品类型。",
+    "result_description": "结果只包含一列 product_type_code，表示符合条件的产品类型；题目不要求排序。"
+  },
+  "spiderman-train-2bd54778": {
+    "title": "设备软件平台按数量排序",
+    "question": "在 device 表中，按 Software_Platform 对设备分组，统计每个软件平台对应的设备数量，并按设备数量从高到低排列。返回各 Software_Platform。",
+    "hint": "使用 Software_Platform 作为分组字段，对 device 表中的记录按平台归类；每组用 COUNT(*) 统计设备数量；排序时根据每组的统计数量降序排列，但返回列只需要 Software_Platform。",
+    "result_description": "结果只包含一列 Software_Platform；按照每个 Software_Platform 对应的设备数量降序排序。"
+  },
+  "spiderman-train-488ead5f": {
+    "title": "文档数量较多的类型",
+    "question": "查询 `Documents` 表中对应文档数量大于 2 的文档类型。按 `document_type_code` 分组统计每种类型的文档数量，并返回满足条件的 `document_type_code`。",
+    "hint": "先以 `document_type_code` 作为分组字段，对 `Documents` 中的记录按文档类型聚合；再使用分组后的计数结果筛选出记录数大于 2 的类型。",
+    "result_description": "结果只包含一列：`document_type_code`。题目未要求排序。"
+  },
+  "spiderman-test-bdcfd3b4": {
+    "title": "治疗总费用不高的狗",
+    "question": "查询 `Dogs` 表中治疗总费用没有超过 1000 的狗，并返回这些狗的 `name`。需要排除那些在 `Treatments` 表中按 `dog_id` 分组后 `cost_of_treatment` 总和大于 1000 的狗；最后按 `name` 去重返回狗名。",
+    "hint": "先在子查询中使用 `Treatments` 表，按 `dog_id` 分组并计算每只狗的 `cost_of_treatment` 总和，找出总费用大于 1000 的 `dog_id`；外层查询从 `Dogs` 表中排除这些 `dog_id`，再按 `name` 分组以避免重复狗名。",
+    "result_description": "结果只包含一列：`name`。返回的狗名需去重；题目未要求排序。"
+  },
+  "spiderman-train-9996b1ca": {
+    "title": "查询住在有电视休息室宿舍的学生",
+    "question": "请查询住在配有 TV Lounge 设施的宿舍中的学生姓名。需要从 Student 表取得学生的 fname 和 lname，通过 Lives_in 表确认学生居住的宿舍；再根据 Has_amenity 与 Dorm_amenity 表找出 amenity_name 为 'TV Lounge' 的宿舍。",
+    "hint": "先通过 Has_amenity.amenid 与 Dorm_amenity.amenid 连接，筛选出 amenity_name 为 'TV Lounge' 的 dormid；再用这些 dormid 过滤 Lives_in 中的住宿记录，并通过 Student.stuid 与 Lives_in.stuid 连接得到对应学生。",
+    "result_description": "返回两列：fname 和 lname，表示符合条件学生的名和姓；结果不要求特定排序。"
+  },
+  "spiderman-train-3667b15e": {
+    "title": "查询客户最多的城市",
+    "question": "请查询客户数量最多的城市。需要将 Customers 表与 Addresses 表连接，通过客户地址找到对应城市，并按 city 分组统计每个城市的客户数量，返回客户数最多的城市。",
+    "hint": "使用 Customers.customer_address_id 与 Addresses.address_id 连接客户和地址信息；按 Addresses.city 分组后统计每组客户数量，再按统计数量从高到低排序并取第一条记录。",
+    "result_description": "返回一列：city，表示客户数量最多的城市；结果按客户数量降序取第一条。"
+  }
+}

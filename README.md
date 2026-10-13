@@ -2,6 +2,8 @@
 
 本项目仅保留单体架构：前端 Vue 应用、单体后端 `backend/app`、MySQL、Redis 与 Nginx 网关。
 
+系统提供学生 SQL 练习与提交判题、教师题库和学生管理、题目分页检索、练习进度恢复、工单处理及面向个人的状态通知。SQL 提交在隔离沙箱中依次执行基础数据与两个边界测试集；学生数据保存在 MySQL 中。
+
 ## 技术栈
 
 - 前端：Vue 3、TypeScript、Vite、Element Plus、Pinia、ECharts、Monaco Editor
@@ -24,6 +26,8 @@
 │  │     ├─ ai                 # AI 建议
 │  │     ├─ statistics         # 统计与活跃度
 │  │     ├─ teacher            # 教师管理
+│  │     ├─ ticket             # 工单
+│  │     ├─ notification       # 通知
 │  │     ├─ common             # 公共组件
 │  │     └─ leetcodecrawler    # 题库爬虫
 │  ├─ Dockerfile               # 后端镜像
@@ -35,6 +39,14 @@
 ├─ docker-compose.yml          # 单体部署编排
 └─ .github/workflows/ci.yml
 ```
+
+## SQL 题库扩展
+
+当前正式题库包含 512 道仅查询题：256 道 LeetCode 查询题、23 道本地扩展题和 233 道精选 SpiderMan 查询题。正式题库仅保留内部难度 L3-L5，SpiderMan 题目覆盖已验证的 MySQL 数据库，均提供中文题面、字段类型、主外键关系、解题提示、可直接装载到判题沙箱的表数据和真实执行样例。题库明确禁止学生提交 `DELETE`、`UPDATE` 等非查询语句；历史导入中的 DML 题和过于简单的题目已移除，后续同步也会过滤同类题目。
+
+题库构建入口是 `scripts/build_query_bank.py`；SpiderMan 原始题的筛选、数据装载和逐题验证入口是 `scripts/build_spiderman_expansion.py`。运行后会生成正式 MySQL 种子 `deploy/mysql/02-problems.sql`、可追溯 staging `staging/query_questions.jsonl` 和导入报告 `outputs/problem-import/query-bank-report.json`。内部难度保留为 `source_level`（L3-L5），学生端仍显示简单/中等/困难。
+
+当前 `deploy/mysql/02-problems.sql` 是审核后的三测试集种子：运行使用基础数据，提交依次验证基础数据及两个边界数据集。仅在空数据卷初始化时使用，不要将初始化脚本执行到已有学生数据的数据库。题库重建脚本需要另外准备上游数据集和审核清单；这些本地资料、数据库备份及构建产物不随源码发布。直接部署现成种子不需要上游数据集。
 
 ## 本地前端运行
 
@@ -49,12 +61,7 @@ npm run dev
 http://localhost:5173
 ```
 
-本地 `npm run dev` 已内置 Vite 代理，将 `/api` 转发到 `http://localhost:8080`。因此本地开发时：
-- 前端直接访问 `http://localhost:5173`；
-- 后端单独启动在 `8080`；
-- 不需要单独配置 Nginx。
-
-生产环境仍通过 Nginx `/api` 网关统一转发。Nginx `auth_request` 会在转发到后端前注入内部鉴权头。
+当前 Vite 配置没有 `/api` 代理；仅启动前端可查看界面，但完整登录和判题需要通过 Nginx 网关访问，或自行配置开发代理与后端鉴权。
 
 ## 本地后端运行
 
@@ -74,7 +81,7 @@ java -jar backend/app/target/student-oj.jar
 
 ## Docker 部署
 
-一条命令启动全栈：
+当前 Nginx 配置用于 `imsteven.cloud` 的 HTTPS 部署，需要先准备对应的 TLS 证书（见 `deploy/nginx/default.conf` 与 Compose 的证书挂载路径）。证书缺失时网关不能启动。其他域名或纯 HTTP 本地开发应先调整 Nginx 配置和挂载，再启动全栈：
 
 ```bash
 docker compose up -d --build
@@ -86,30 +93,20 @@ docker compose up -d --build
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
 
-生产部署需要将浏览器实际访问的 HTTPS 域名加入后端 CORS 白名单。生产加固配置默认允许 `https://imsteven.cloud` 与 `https://www.imsteven.cloud`；使用其他域名时，在 `.env` 中设置逗号分隔的来源（必须包含协议，不能包含路径）：
-
-```dotenv
-STUDENTOJ_CORS_ALLOWED_ORIGINS=https://oj.example.com,https://www.oj.example.com
-```
-
-生产环境启动命令：
-
-```bash
-docker compose -f docker-compose.yml -f deploy/production/docker-compose.hardening.yml up -d --build
-```
-
 访问：
 
 ```text
-http://localhost
+https://imsteven.cloud
 ```
 
-清空数据卷并重新初始化：
+仅在一次性本地开发环境中，确认数据不需要保留后，才可删除数据卷并重新初始化：
 
 ```bash
 docker compose down -v
 docker compose up -d --build
 ```
+
+**警告：** `docker compose down -v` 会永久删除 MySQL、Redis 等数据卷中的数据，包括学生账号、提交记录和练习进度。生产环境升级或重启不要使用 `-v`；部署前应先备份数据库，并按 `deploy/production` 中的配置操作。
 
 服务构成：
 
@@ -117,12 +114,14 @@ docker compose up -d --build
 mysql   MySQL 8.4        仅容器网络（本地覆盖配置为 127.0.0.1:3307）
 redis   Redis 7.4        仅容器网络（本地覆盖配置为 127.0.0.1:6379）
 app     单体后端          仅容器网络（本地覆盖配置为 127.0.0.1:18080）
-web     Nginx 网关        80
+web     Nginx 网关        80（跳转 HTTPS）、443
 ```
 
-全新数据库会导入 `170fcbc` 版本的完整题库，共 323 道不重复的 SQL 题。
+`deploy/production/docker-compose.server.yml` 指向既有生产数据库外部卷和证书路径，属于该服务器的部署覆盖配置。迁移到新服务器时必须先核对卷名和路径；不要直接套用它创建或替换数据库。
 
-## 默认账号
+## 本地开发默认账号
+
+以下凭据仅供隔离的本地开发环境使用。请勿在公网部署中沿用默认密码；部署时通过环境变量设置强随机数据库密码、沙箱密码和内部认证密钥。`.env` 文件已被 Git 忽略，不要提交密钥。
 
 | 组件 | 地址 | 账号 | 密码 | 说明 |
 | --- | --- | --- | --- | --- |

@@ -15,4 +15,15 @@ class HtmlSanitizerTests {
         assertFalse(cleaned.contains("onerror"));
         assertFalse(cleaned.contains("<script"));
     }
+
+    @Test
+    void convertsLegacyAsciiTablesToMarkdownIdempotently() {
+        String legacy = "Employees 表：\n+----+------+\n| id | name |\n+----+------+\n| 1  | Alice |\n+----+------+";
+        String normalized = HtmlSanitizer.normalizeLegacyTables(legacy);
+
+        assertTrue(normalized.contains("| id | name |"));
+        assertTrue(normalized.contains("| --- | --- |"));
+        assertFalse(normalized.contains("+----+"));
+        assertTrue(HtmlSanitizer.normalizeLegacyTables(normalized).equals(normalized));
+    }
 }

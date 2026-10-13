@@ -15,8 +15,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
+import org.apache.poi.ss.usermodel.DataValidation;
+import org.apache.poi.ss.usermodel.DataValidationConstraint;
+import org.apache.poi.ss.usermodel.DataValidationHelper;
+import org.apache.poi.ss.usermodel.Name;
+import org.apache.poi.ss.util.CellRangeAddressList;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -100,6 +106,12 @@ public class TeacherService {
         if (request == null || request.realName() == null || request.realName().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "姓名不能为空");
         }
+        String username = request.username() == null || request.username().isBlank()
+                ? teacherMapper.selectStudentUsername(id)
+                : request.username().trim();
+        if (username == null || username.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "账号不能为空");
+        }
         Long groupId = null;
         if (request.groupName() != null && !request.groupName().isBlank()) {
             groupId = teacherMapper.selectGroupIdByName(request.groupName().trim());
@@ -107,11 +119,37 @@ public class TeacherService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "分组不存在：" + request.groupName());
             }
         }
-        teacherMapper.updateStudent(id, request.realName().trim(),
-                request.studentNo() == null ? "" : request.studentNo().trim(), groupId);
+        try {
+            teacherMapper.updateStudent(id, request.realName().trim(), username,
+                    request.studentNo() == null ? "" : request.studentNo().trim(), groupId);
+        } catch (Exception e) {
+            log.warn("Failed to update student {}: {}", id, e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "账号已存在或学生信息不合法");
+        }
     }
 
     @Transactional
+    public void deleteStudent(Long id) {
+        if (id == null || teacherMapper.selectStudentId(id) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "学生不存在");
+        }
+        // Revoke first so a disabled or currently logged-in account cannot
+        // continue using a token after its row and history are removed.
+        tokenStore.revokeUser(id);
+        List<Long> submissionIds = teacherMapper.selectSubmissionIdsByUser(id);
+        if (submissionIds != null && !submissionIds.isEmpty()) {
+            teacherMapper.deleteProcessedJudgeEvents(submissionIds);
+        }
+        teacherMapper.deleteAiSuggestions(id);
+        teacherMapper.deleteStudentActivity(id);
+        teacherMapper.deleteNotificationReads(id);
+        teacherMapper.deleteLegacySqlSubmissions(id);
+        teacherMapper.deleteSubmissions(id);
+        if (teacherMapper.deleteStudent(id) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "学生删除失败，请重试");
+        }
+    }
+
     public void updateStudentStatus(Long id, String status) {
         if (id == null || teacherMapper.selectStudentId(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "学生不存在");
@@ -120,14 +158,12 @@ public class TeacherService {
         if (!"ACTIVE".equals(normalized) && !"DISABLED".equals(normalized)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "状态值非法");
         }
-        int updated = teacherMapper.updateStudentStatus(id, normalized);
-        if (updated != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "学生状态已变化，请重试");
+        teacherMapper.updateStudentStatus(id, normalized);
         if ("DISABLED".equals(normalized)) {
             tokenStore.revokeUser(id);
         }
     }
 
-    @Transactional
     public void resetStudentPassword(Long id, String newPassword) {
         if (id == null || teacherMapper.selectStudentId(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "学生不存在");
@@ -136,8 +172,7 @@ public class TeacherService {
         if (pwd.length() < 6) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "密码长度至少 6 位");
         }
-        int updated = teacherMapper.updateStudentPassword(id, new BCryptPasswordEncoder().encode(pwd));
-        if (updated != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "学生密码已变化，请重试");
+        teacherMapper.updateStudentPassword(id, new BCryptPasswordEncoder().encode(pwd));
         tokenStore.revokeUser(id);
     }
 
@@ -181,7 +216,6 @@ public class TeacherService {
         }
     }
 
-    @Transactional
     public void updateTeacherStatus(Long id, String status) {
         if (id == null || teacherMapper.selectTeacherId(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "教师不存在");
@@ -190,14 +224,12 @@ public class TeacherService {
         if (!"ACTIVE".equals(normalized) && !"DISABLED".equals(normalized)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "状态值非法");
         }
-        int updated = teacherMapper.updateTeacherStatus(id, normalized);
-        if (updated != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "教师状态已变化，请重试");
+        teacherMapper.updateTeacherStatus(id, normalized);
         if ("DISABLED".equals(normalized)) {
             tokenStore.revokeUser(id);
         }
     }
 
-    @Transactional
     public void resetTeacherPassword(Long id, String newPassword) {
         if (id == null || teacherMapper.selectTeacherId(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "教师不存在");
@@ -206,8 +238,7 @@ public class TeacherService {
         if (pwd.length() < 6) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "密码长度至少 6 位");
         }
-        int updated = teacherMapper.updateTeacherPassword(id, new BCryptPasswordEncoder().encode(pwd));
-        if (updated != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "教师密码已变化，请重试");
+        teacherMapper.updateTeacherPassword(id, new BCryptPasswordEncoder().encode(pwd));
         tokenStore.revokeUser(id);
     }
 
@@ -263,19 +294,18 @@ public class TeacherService {
         if (value == null) {
             return "";
         }
-        if (!value.isEmpty() && "=+-@".indexOf(value.charAt(0)) >= 0) value = "'" + value;
         if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
             return "\"" + value.replace("\"", "\"\"") + "\"";
         }
         return value;
     }
 
-    public byte[] exportStudentGrades(Long studentId) { return exportStudentGrades(studentId, "xlsx"); }
-
-    public byte[] exportStudentGrades(Long studentId, String format) {
-        if (studentId == null || studentId <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "学生ID不能为空");
+    public byte[] exportStudentGrades(Long studentId) {
+        if (studentId == null || studentId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "学生ID不能为空");
+        }
         List<Map<String, Object>> data = teacherMapper.selectGradeData(null, studentId, null, null);
-        return isCsv(format) ? generateGradeCsv(data) : generateGradeExcel(data);
+        return generateGradeExcel(data);
     }
 
     private byte[] generateGradeExcel(List<Map<String, Object>> data) {
@@ -298,9 +328,8 @@ public class TeacherService {
                 int passed = row.get("passed") == null ? 0 : ((Number) row.get("passed")).intValue();
                 r.createCell(6).setCellValue(passed == 1 ? "通过" : "未通过");
             }
-            for (int i = 0; i < cols.length; i++) {
-                sheet.autoSizeColumn(i);
-            }
+            setColumnWidths(sheet, 18, 18, 24, 36, 12, 12, 14);
+            sheet.createFreezePane(0, 1);
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -329,6 +358,7 @@ public class TeacherService {
                 request.description() == null ? "" : request.description().trim());
     }
 
+    @Transactional
     public void deleteGroup(Long id) {
         if (id == null || teacherMapper.selectGroupById(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "分组不存在");
@@ -336,7 +366,7 @@ public class TeacherService {
         // Clear group_id for all students in this group
         List<Map<String, Object>> members = teacherMapper.selectGroupMembers(id);
         for (Map<String, Object> m : members) {
-            teacherMapper.removeUserFromGroup(((Number) m.get("id")).longValue(), id);
+            teacherMapper.removeUserFromGroup(((Number) m.get("id")).longValue());
         }
         teacherMapper.deleteGroup(id);
     }
@@ -364,7 +394,7 @@ public class TeacherService {
         }
         if (studentIds == null) return;
         for (Long studentId : studentIds) {
-            teacherMapper.removeUserFromGroup(studentId, groupId);
+            teacherMapper.removeUserFromGroup(studentId);
         }
     }
 
@@ -376,16 +406,39 @@ public class TeacherService {
             for (int i = 0; i < cols.length; i++) {
                 header.createCell(i).setCellValue(cols[i]);
             }
-            // Example row
+            // Use a real group name from the database instead of a hard-coded sample
+            // value, and expose the same names in a hidden sheet for Excel validation.
+            List<Map<String, Object>> groups = teacherMapper.selectGroups();
+            Sheet groupSheet = wb.createSheet("可选分组");
+            Row groupHeader = groupSheet.createRow(0);
+            groupHeader.createCell(0).setCellValue("分组名称");
+            int groupRow = 1;
+            for (Map<String, Object> group : groups) {
+                String name = String.valueOf(group.getOrDefault("name", "")).trim();
+                if (!name.isEmpty()) groupSheet.createRow(groupRow++).createCell(0).setCellValue(name);
+            }
+            wb.setSheetVisibility(wb.getSheetIndex(groupSheet), org.apache.poi.ss.usermodel.SheetVisibility.VERY_HIDDEN);
+
             Row example = sheet.createRow(1);
             example.createCell(0).setCellValue("20260001");
             example.createCell(1).setCellValue("张三");
             example.createCell(2).setCellValue("zhangsan");
             example.createCell(3).setCellValue("123456");
-            example.createCell(4).setCellValue("数据库 1 班");
-            for (int i = 0; i < cols.length; i++) {
-                sheet.autoSizeColumn(i);
+            if (groupRow > 1) example.createCell(4).setCellValue(groupSheet.getRow(1).getCell(0).getStringCellValue());
+
+            if (groupRow > 1) {
+                DataValidationHelper helper = sheet.getDataValidationHelper();
+                Name groupOptions = wb.createName();
+                groupOptions.setNameName("StudentGroupOptions");
+                groupOptions.setRefersToFormula("'可选分组'!$A$2:$A$" + groupRow);
+                DataValidationConstraint constraint = helper.createFormulaListConstraint("StudentGroupOptions");
+                DataValidation validation = helper.createValidation(constraint, new CellRangeAddressList(1, 1000, 4, 4));
+                validation.setSuppressDropDownArrow(false);
+                validation.setShowErrorBox(true);
+                sheet.addValidationData(validation);
             }
+            setColumnWidths(sheet, 18, 18, 20, 16, 24);
+            sheet.createFreezePane(0, 1);
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -393,48 +446,40 @@ public class TeacherService {
         }
     }
 
-    @Transactional
-    public Map<String, Object> importStudents(MultipartFile file) {
-        validateImportFile(file);
+    public int importStudents(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请上传文件");
+        }
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        int imported = 0, skipped = 0, failed = 0;
-        List<Map<String, Object>> errors = new java.util.ArrayList<>();
-        java.util.Set<String> usernames = new java.util.HashSet<>();
-        java.util.Set<String> studentNos = new java.util.HashSet<>();
-        try (InputStream is = file.getInputStream(); Workbook wb = new XSSFWorkbook(is)) {
+        int count = 0;
+        try (InputStream is = file.getInputStream(); Workbook wb = WorkbookFactory.create(is)) {
             Sheet sheet = wb.getSheetAt(0);
-            if (sheet.getLastRowNum() > 5000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "行数超过 5000 限制");
+            // Skip header row
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null || row.getPhysicalNumberOfCells() == 0) { skipped++; continue; }
-                int line = i + 1;
+                if (row == null) continue;
                 String studentNo = getCellStr(row.getCell(0));
                 String realName = getCellStr(row.getCell(1));
                 String username = getCellStr(row.getCell(2));
                 String password = getCellStr(row.getCell(3));
                 String groupName = getCellStr(row.getCell(4));
-                String error = null;
-                if (username.isEmpty()) error = "账号不能为空";
-                else if (realName.isEmpty()) error = "姓名不能为空";
-                else if (password.isEmpty()) error = "密码不能为空";
-                else if (password.length() < 6) error = "密码长度至少 6 位";
-                else if (!usernames.add(username) || teacherMapper.countByUsername(username) > 0) error = "账号重复或已存在";
-                else if (!studentNo.isEmpty() && (!studentNos.add(studentNo) || teacherMapper.countByStudentNo(studentNo) > 0)) error = "学号重复或已存在";
-                Long groupId = null;
-                if (error == null && !groupName.isEmpty()) { groupId = teacherMapper.selectGroupIdByName(groupName); if (groupId == null) error = "分组不存在：" + groupName; }
-                if (error != null) { failed++; errors.add(Map.of("row", line, "message", error)); continue; }
-                try { teacherMapper.insertStudent(username, encoder.encode(password), realName, studentNo, groupId); imported++; }
-                catch (Exception e) { failed++; errors.add(Map.of("row", line, "message", "账号或学号已存在")); }
+                if (username.isEmpty()) continue;
+                Long groupId = groupName.isEmpty() ? null : findGroupId(groupName);
+                if (!groupName.isEmpty() && groupId == null) {
+                    log.warn("Skip group assignment for {}: group not found [{}]", username, groupName);
+                }
+                String passwordHash = password.isEmpty() ? "" : encoder.encode(password);
+                try {
+                    teacherMapper.insertStudent(username, passwordHash, realName, studentNo, groupId);
+                    count++;
+                } catch (Exception e) {
+                    log.warn("Skip student {}: {}", username, e.getMessage());
+                }
             }
-        } catch (IOException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件解析失败"); }
-        return Map.of("imported", imported, "skipped", skipped, "failed", failed, "errors", errors);
-    }
-
-    private void validateImportFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请上传文件");
-        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(java.util.Locale.ROOT);
-        if (!name.endsWith(".xlsx")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持 xlsx 文件");
-        if (file.getSize() > 10 * 1024 * 1024) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件大小不能超过 10MB");
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件解析失败");
+        }
+        return count;
     }
 
     public byte[] exportGroupMembers(Long groupId) {
@@ -457,9 +502,8 @@ public class TeacherService {
                 row.createCell(2).setCellValue((String) m.getOrDefault("username", ""));
                 row.createCell(3).setCellValue((String) m.getOrDefault("status", ""));
             }
-            for (int i = 0; i < cols.length; i++) {
-                sheet.autoSizeColumn(i);
-            }
+            setColumnWidths(sheet, 18, 18, 20, 14);
+            sheet.createFreezePane(0, 1);
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -467,36 +511,65 @@ public class TeacherService {
         }
     }
 
-    @Transactional
-    public Map<String, Object> importGroupMembers(Long groupId, MultipartFile file) {
-        if (groupId == null || teacherMapper.selectGroupById(groupId) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "分组不存在");
-        validateImportFile(file);
-        int imported = 0, skipped = 0, failed = 0;
-        List<Map<String, Object>> errors = new java.util.ArrayList<>();
+    public int importGroupMembers(Long groupId, MultipartFile file) {
+        if (groupId == null || teacherMapper.selectGroupById(groupId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "分组不存在");
+        }
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请上传文件");
+        }
+        int count = 0;
         try (InputStream is = file.getInputStream(); Workbook wb = new XSSFWorkbook(is)) {
             Sheet sheet = wb.getSheetAt(0);
-            if (sheet.getLastRowNum() > 5000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "行数超过 5000 限制");
-            List<Map<String, Object>> allStudents = teacherMapper.selectStudents();
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null || row.getPhysicalNumberOfCells() == 0) { skipped++; continue; }
+                if (row == null) continue;
                 String studentNo = getCellStr(row.getCell(0));
-                if (studentNo.isEmpty()) { failed++; errors.add(Map.of("row", i + 1, "message", "学号不能为空")); continue; }
-                Long userId = null;
-                for (Map<String, Object> s : allStudents) if (studentNo.equals(s.get("studentNo"))) { userId = ((Number) s.get("id")).longValue(); break; }
-                if (userId == null) { failed++; errors.add(Map.of("row", i + 1, "message", "学号不存在")); continue; }
-                if (teacherMapper.assignUserToGroup(userId, groupId) > 0) imported++;
-                else { failed++; errors.add(Map.of("row", i + 1, "message", "成员更新失败")); }
+                // Try to find student by student_no
+                if (studentNo.isEmpty()) continue;
+                // Find user ID from student_no - query all students and match
+                List<Map<String, Object>> allStudents = teacherMapper.selectStudents();
+                for (Map<String, Object> s : allStudents) {
+                    if (studentNo.equals(s.get("studentNo"))) {
+                        Long userId = ((Number) s.get("id")).longValue();
+                        teacherMapper.assignUserToGroup(userId, groupId);
+                        count++;
+                        break;
+                    }
+                }
             }
-        } catch (IOException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件解析失败"); }
-        return Map.of("imported", imported, "skipped", skipped, "failed", failed, "errors", errors);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件解析失败");
+        }
+        return count;
+    }
+
+    private Long findGroupId(String value) {
+        String normalized = normalizeGroupName(value);
+        if (normalized.isEmpty()) return null;
+        for (Map<String, Object> group : teacherMapper.selectGroups()) {
+            String name = String.valueOf(group.getOrDefault("name", ""));
+            if (normalized.equals(normalizeGroupName(name))) {
+                Object id = group.get("id");
+                return id instanceof Number ? ((Number) id).longValue() : null;
+            }
+        }
+        return null;
+    }
+
+    private String normalizeGroupName(String value) {
+        return value == null ? "" : value.replaceAll("[\\s\\u00a0\\u3000]+", "").trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void setColumnWidths(Sheet sheet, int... widths) {
+        for (int i = 0; i < widths.length; i++) {
+            sheet.setColumnWidth(i, Math.min(widths[i], 255) * 256);
+        }
     }
 
     private String getCellStr(Cell cell) {
         if (cell == null) return "";
-        if (cell.getCellType() == CellType.STRING) return cell.getStringCellValue().trim();
-        if (cell.getCellType() == CellType.NUMERIC) return String.valueOf((long) cell.getNumericCellValue());
-        return "";
+        return new org.apache.poi.ss.usermodel.DataFormatter().formatCellValue(cell).trim();
     }
 
     private StudentResponse toStudent(Map<String, Object> row) {
@@ -505,7 +578,8 @@ public class TeacherService {
                 (String) row.get("username"),
                 (String) row.get("studentNo"),
                 (String) row.get("realName"),
-                (String) row.get("groupName"),
+                row.get("groupName") == null || String.valueOf(row.get("groupName")).isBlank()
+                        ? "defaults" : String.valueOf(row.get("groupName")),
                 (String) row.get("status")
         );
     }

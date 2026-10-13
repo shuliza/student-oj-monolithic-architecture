@@ -22,10 +22,6 @@ const memberGroupId = ref<number | null>(null)
 const memberGroupName = ref('')
 const members = ref<User[]>([])
 const memberLoading = ref(false)
-let groupsRequestGeneration = 0
-let editingRequestGeneration = 0
-let membersRequestGeneration = 0
-let studentsRequestGeneration = 0
 
 // Add-member dialog
 const addMemberVisible = ref(false)
@@ -34,18 +30,15 @@ const allStudents = ref<User[]>([])
 const selectedStudentIds = ref<number[]>([])
 
 const fetchGroups = async () => {
-  const generation = ++groupsRequestGeneration
   loading.value = true
   try {
-    const result = await teacherApi.groups()
-    if (generation === groupsRequestGeneration) groups.value = result
+    groups.value = await teacherApi.groups()
   } finally {
-    if (generation === groupsRequestGeneration) loading.value = false
+    loading.value = false
   }
 }
 
 const openCreateDialog = () => {
-  ++editingRequestGeneration
   dialogTitle.value = '新建分组'
   editingId.value = null
   form.value = { name: '', teacherName: '', description: '' }
@@ -53,7 +46,6 @@ const openCreateDialog = () => {
 }
 
 const openEditDialog = (item: ClassGroup) => {
-  ++editingRequestGeneration
   dialogTitle.value = '编辑分组'
   editingId.value = item.id
   form.value = { name: item.name, teacherName: item.teacherName, description: item.description }
@@ -65,17 +57,12 @@ const submitGroup = async () => {
     ElMessage.warning('请输入分组名称')
     return
   }
-  const id = editingId.value
-  const generation = editingRequestGeneration
-  const payload = { ...form.value }
   try {
-    if (id) {
-      await teacherApi.updateGroup(id, payload)
-      if (generation !== editingRequestGeneration || editingId.value !== id) return
+    if (editingId.value) {
+      await teacherApi.updateGroup(editingId.value, form.value)
       ElMessage.success('分组已更新')
     } else {
-      await teacherApi.createGroup(payload)
-      if (generation !== editingRequestGeneration || editingId.value !== null) return
+      await teacherApi.createGroup(form.value)
       ElMessage.success('分组已创建')
     }
     dialogVisible.value = false
@@ -86,10 +73,9 @@ const submitGroup = async () => {
 }
 
 const deleteGroup = async (item: ClassGroup) => {
-  const id = item.id
   try {
     await ElMessageBox.confirm(`确认删除分组「${item.name}」？该分组内的学生将被移出。`, '删除确认', { type: 'warning' })
-    await teacherApi.deleteGroup(id)
+    await teacherApi.deleteGroup(item.id)
     ElMessage.success('分组已删除')
     await fetchGroups()
   } catch {}
@@ -99,31 +85,25 @@ const openMemberDrawer = async (item: ClassGroup) => {
   memberGroupId.value = item.id
   memberGroupName.value = item.name
   memberDrawerVisible.value = true
-  await fetchMembers(item.id)
+  await fetchMembers()
 }
 
-const fetchMembers = async (groupId = memberGroupId.value) => {
-  if (!groupId) return
-  const generation = ++membersRequestGeneration
+const fetchMembers = async () => {
+  if (!memberGroupId.value) return
   memberLoading.value = true
   try {
-    const result = await teacherApi.getGroupMembers(groupId)
-    if (generation === membersRequestGeneration && memberGroupId.value === groupId) members.value = result
+    members.value = await teacherApi.getGroupMembers(memberGroupId.value)
   } finally {
-    if (generation === membersRequestGeneration && memberGroupId.value === groupId) memberLoading.value = false
+    memberLoading.value = false
   }
 }
 
 const removeMember = async (student: User) => {
-  const groupId = memberGroupId.value
-  const studentId = student.id
-  if (!groupId) return
   try {
     await ElMessageBox.confirm(`确认将「${student.realName}」移出分组？`, '移出确认', { type: 'warning' })
-    await teacherApi.removeGroupMembers(groupId, [studentId])
-    if (memberGroupId.value !== groupId) return
+    await teacherApi.removeGroupMembers(memberGroupId.value!, [student.id])
     ElMessage.success('已移出')
-    await fetchMembers(groupId)
+    await fetchMembers()
     await fetchGroups()
   } catch {}
 }
@@ -132,9 +112,7 @@ const openAddMember = async () => {
   selectedStudentIds.value = []
   addMemberVisible.value = true
   if (!allStudents.value.length) {
-    const generation = ++studentsRequestGeneration
-    const result = await teacherApi.students()
-    if (generation === studentsRequestGeneration && addMemberVisible.value) allStudents.value = result
+    allStudents.value = await teacherApi.students()
   }
 }
 
@@ -149,29 +127,24 @@ const submitAddMembers = async () => {
     return
   }
   addMemberSaving.value = true
-  const groupId = memberGroupId.value
-  const studentIds = [...selectedStudentIds.value]
   try {
-    await teacherApi.addGroupMembers(groupId, studentIds)
-    if (memberGroupId.value !== groupId) return
-    ElMessage.success(`已添加 ${studentIds.length} 名学生`)
+    await teacherApi.addGroupMembers(memberGroupId.value, selectedStudentIds.value)
+    ElMessage.success(`已添加 ${selectedStudentIds.value.length} 名学生`)
     addMemberVisible.value = false
-    await fetchMembers(groupId)
+    await fetchMembers()
     await fetchGroups()
   } catch {
     ElMessage.error('添加失败')
   } finally {
-    if (memberGroupId.value === groupId) addMemberSaving.value = false
+    addMemberSaving.value = false
   }
 }
 
 const handleMemberExport = async () => {
-  const groupId = memberGroupId.value
-  const groupName = memberGroupName.value
-  if (!groupId) return
+  if (!memberGroupId.value) return
   try {
-    const blob = await teacherApi.exportGroupMembers(groupId)
-    downloadBlob(blob, `${groupName}-成员.xlsx`)
+    const blob = await teacherApi.exportGroupMembers(memberGroupId.value)
+    downloadBlob(blob, `${memberGroupName.value}-成员.xlsx`)
   } catch {
     ElMessage.error('导出失败')
   }
@@ -184,13 +157,11 @@ const handleMemberImport = async () => {
   input.accept = '.xlsx,.xls,.csv'
   input.onchange = async () => {
     const file = input.files?.[0]
-    const groupId = memberGroupId.value
-    if (!file || !groupId) return
+    if (!file) return
     try {
-      await teacherApi.importGroupMembers(groupId, file)
-      if (memberGroupId.value !== groupId) return
+      await teacherApi.importGroupMembers(memberGroupId.value!, file)
       ElMessage.success('导入成功')
-      await fetchMembers(groupId)
+      await fetchMembers()
       await fetchGroups()
     } catch {
       ElMessage.error('导入失败')

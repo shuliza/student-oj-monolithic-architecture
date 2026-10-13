@@ -43,6 +43,22 @@ CALL add_index_if_missing(
   'ALTER TABLE submission ADD INDEX idx_submission_user_time (user_id, submitted_at)'
 );
 
+SET @problem_index_exists := (
+  SELECT COUNT(*)
+  FROM information_schema.statistics
+  WHERE table_schema = DATABASE()
+    AND table_name = 'problem'
+    AND index_name = 'idx_problem_status_id'
+);
+SET @problem_index_ddl := IF(
+  @problem_index_exists = 0,
+  'ALTER TABLE problem ADD INDEX idx_problem_status_id (status, id)',
+  'SELECT 1'
+);
+PREPARE problem_index_stmt FROM @problem_index_ddl;
+EXECUTE problem_index_stmt;
+DEALLOCATE PREPARE problem_index_stmt;
+
 DROP PROCEDURE add_index_if_missing;
 
 USE student_oj_sandbox;

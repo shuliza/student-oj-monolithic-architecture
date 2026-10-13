@@ -52,12 +52,6 @@ public class SandboxService {
     @Value("${studentoj.sandbox.acquire-timeout-ms:1500}")
     private long acquireTimeoutMs;
 
-    @Value("${studentoj.sandbox.max-sql-bytes:65536}")
-    private int maxSqlBytes;
-
-    @Value("${studentoj.sandbox.max-init-statements:64}")
-    private int maxInitStatements;
-
     public SandboxService(@org.springframework.beans.factory.annotation.Qualifier("sandboxDataSource") DataSource dataSource) {
         this.dataSource = dataSource;
     }
@@ -94,18 +88,9 @@ public class SandboxService {
         if (isBlank(request.answerSql())) {
             return response("RUNTIME_ERROR", 0, "Reference answer SQL is missing.", false, null);
         }
-        if (utf8Length(request.studentSql()) > maxSqlBytes || utf8Length(request.answerSql()) > maxSqlBytes
-                || utf8Length(request.initSql()) > maxSqlBytes) {
-            return response("REQUEST_TOO_LARGE", 0, "SQL input exceeds the configured limit.", false, null);
-        }
-        String trustedError = validateTrustedScripts(request.initSql(), request.answerSql());
-        if (trustedError != null) return response("RUNTIME_ERROR", 0, trustedError, false, null);
 
         String studentSql = trimTrailingSemicolon(request.studentSql());
         String validationError = validateStudentSql(studentSql);
-        if (validationError != null) {
-            return response("RUNTIME_ERROR", 0, validationError, false, null);
-        }
 
         String databaseName = "oj_run_" + UUID.randomUUID().toString().replace("-", "");
         long started = System.currentTimeMillis();
@@ -115,25 +100,60 @@ public class SandboxService {
                 runConnection.setCatalog(databaseName);
                 configureRunSession(runConnection);
                 runConnection.setAutoCommit(false);
-                executeSqlScript(runConnection, request.initSql());
-                createTableCaseAliases(runConnection);
+                try {
+                    executeSqlScript(runConnection, request.initSql());
+                    createTableCaseAliases(runConnection);
+                } catch (SQLException e) {
+                    // Dataset setup is trusted teacher configuration, not student SQL.
+                    // Keep this distinct so every testcase can be evaluated and the
+                    // submission is not misreported as a student runtime failure.
+                    log.warn("Sandbox testcase initialization failed: {}", e.getMessage());
+                    return response("TESTCASE_CONFIGURATION_ERROR", elapsed(started),
+                            "测试集初始化失败，请联系教师。", false, null);
+                }
 
-                QueryResult studentResult = runQuery(runConnection, studentSql);
-                QueryResult expectedResult = runQuery(runConnection, request.answerSql());
+                // Execute the trusted reference first so even syntax errors and
+                // timeouts in a student's query can show the expected output.
+                QueryResult expectedResult;
+                try {
+                    expectedResult = runQuery(runConnection, request.answerSql());
+                } catch (SQLException e) {
+                    log.warn("Sandbox reference query failed: {}", e.getMessage());
+                    return response("TESTCASE_CONFIGURATION_ERROR", elapsed(started),
+                            "测试集参考答案执行失败，请联系教师。", false, null);
+                }
+                if (expectedResult.truncated()) {
+                    return response("TESTCASE_CONFIGURATION_ERROR", elapsed(started),
+                            "测试集参考结果超过限制，请联系教师。", false, null, expectedResult);
+                }
+                if (validationError != null) {
+                    return response("RUNTIME_ERROR", elapsed(started), validationError, false, null, expectedResult);
+                }
+
+                QueryResult studentResult;
+                try {
+                    studentResult = runQuery(runConnection, studentSql);
+                } catch (SQLException e) {
+                    String status = isTimeoutException(e) || e instanceof SQLTimeoutException
+                            ? "TIME_LIMIT_EXCEEDED" : "RUNTIME_ERROR";
+                    return response(status, elapsed(started),
+                            "TIME_LIMIT_EXCEEDED".equals(status) ? "Query timed out."
+                                    : "SQL execution failed: " + e.getMessage(), false, null, expectedResult);
+                }
                 int runtime = Math.toIntExact(Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - started));
 
                 if (studentResult.truncated() || expectedResult.truncated()) {
                     return response("RESULT_LIMIT_EXCEEDED", runtime,
-                            "Result exceeds the maximum of " + maxRows + " rows.", false, studentResult);
+                            "Result exceeds the maximum of " + maxRows + " rows.", false, studentResult, expectedResult);
                 }
 
                 boolean orderSensitive = hasOrderBy(request.answerSql());
                 boolean match = compare(studentResult, expectedResult, orderSensitive);
                 if (match) {
-                    return response("ACCEPTED", runtime, "Accepted.", true, studentResult);
+                    return response("ACCEPTED", runtime, "Accepted.", true, studentResult, expectedResult);
                 }
                 String message = describeMismatch(studentResult, expectedResult);
-                return response("WRONG_ANSWER", runtime, message, false, studentResult);
+                return response("WRONG_ANSWER", runtime, message, false, studentResult, expectedResult);
             } finally {
                 dropDatabaseQuietly(admin, databaseName);
             }
@@ -142,6 +162,9 @@ public class SandboxService {
             return response("TIME_LIMIT_EXCEEDED", queryTimeoutSeconds * 1000, "Query timed out.", false, null);
         } catch (SQLException e) {
             log.warn("Sandbox SQL error: {}", e.getMessage());
+            if (isTimeoutException(e)) {
+                return response("TIME_LIMIT_EXCEEDED", queryTimeoutSeconds * 1000, "Query timed out.", false, null);
+            }
             return response("RUNTIME_ERROR", 0, "SQL execution failed: " + e.getMessage(), false, null);
         } catch (Exception e) {
             log.error("Sandbox unexpected error", e);
@@ -187,24 +210,6 @@ public class SandboxService {
             log.warn("Failed to drop sandbox database {}: {}", databaseName, e.getMessage());
         }
     }
-
-    private String validateTrustedScripts(String initSql, String answerSql) {
-        if (isBlank(initSql) || isBlank(answerSql)) return "Trusted testcase SQL is missing.";
-        try {
-            if (splitStatements(initSql).size() > maxInitStatements) return "Too many initialization statements.";
-            var answer = CCJSqlParserUtil.parseStatements(trimTrailingSemicolon(answerSql)).getStatements();
-            if (answer.size() != 1 || !(answer.get(0) instanceof Select)) return "Reference answer must be one SELECT/WITH statement.";
-            String normalized = stripSqlLiteralsAndComments(answerSql).toLowerCase();
-            if (normalized.matches("(?s).*\\b(load_file|sleep|benchmark)\\s*\\(.*") || normalized.contains(" into outfile") || normalized.contains(" into dumpfile")) return "Unsafe reference answer SQL.";
-            for (String statement : splitStatements(initSql)) {
-                String s = stripSqlLiteralsAndComments(statement).trim().toLowerCase();
-                if (!s.matches("(?s)^(create\\s+table|insert\\s+into|alter\\s+table|drop\\s+table|truncate\\s+table)\\b.*")) return "Unsafe initialization statement.";
-            }
-            return null;
-        } catch (Exception e) { return "Trusted testcase SQL validation failed."; }
-    }
-
-    private int utf8Length(String value) { return value == null ? 0 : value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length; }
 
     private void executeSqlScript(Connection conn, String sqlScript) throws SQLException {
         if (isBlank(sqlScript)) {
@@ -272,9 +277,13 @@ public class SandboxService {
                 ResultSetMetaData meta = rs.getMetaData();
                 int count = meta.getColumnCount();
                 List<String> columns = new ArrayList<>(count);
+                Map<String, Object> labels = new LinkedHashMap<>();
                 for (int i = 1; i <= count; i++) {
                     String label = meta.getColumnLabel(i);
-                    columns.add(label == null || label.isBlank() ? meta.getColumnName(i) : label);
+                    label = label == null || label.isBlank() ? meta.getColumnName(i) : label;
+                    String key = uniqueColumnName(label, i, labels);
+                    labels.put(key, null);
+                    columns.add(key);
                 }
 
                 List<Map<String, Object>> rows = new ArrayList<>();
@@ -463,9 +472,19 @@ public class SandboxService {
     }
 
     private SandboxExecuteResponse response(String status, int runtimeMs, String message, boolean match, QueryResult result) {
+        return response(status, runtimeMs, message, match, result, null);
+    }
+
+    private SandboxExecuteResponse response(String status, int runtimeMs, String message, boolean match,
+                                            QueryResult result, QueryResult expected) {
         List<String> columns = result == null ? List.of() : result.columns();
         List<Map<String, Object>> rows = result == null ? List.of() : result.rows();
-        return new SandboxExecuteResponse(status, runtimeMs, message, match, columns, rows);
+        return new SandboxExecuteResponse(status, runtimeMs, message, match, columns, rows,
+                expected == null ? List.of() : expected.columns(), expected == null ? List.of() : expected.rows());
+    }
+
+    private int elapsed(long started) {
+        return (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - started);
     }
 
     private String trimTrailingSemicolon(String sql) {
@@ -478,6 +497,15 @@ public class SandboxService {
 
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
+    }
+
+    private boolean isTimeoutException(SQLException exception) {
+        String message = exception.getMessage();
+        String state = exception.getSQLState();
+        return (message != null && message.toLowerCase(java.util.Locale.ROOT).contains("timeout"))
+                || "57014".equals(state)
+                || "HYT00".equalsIgnoreCase(state)
+                || "HYT01".equalsIgnoreCase(state);
     }
 
     private record QueryResult(List<String> columns, List<Map<String, Object>> rows,

@@ -3,6 +3,7 @@ package com.studentoj.problem.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.studentoj.common.web.HtmlSanitizer;
 import com.studentoj.problem.dto.ProblemAdminResponse;
+import com.studentoj.problem.dto.ProblemAdminPageResponse;
 import com.studentoj.problem.dto.ProblemSaveRequest;
 import com.studentoj.problem.entity.ProblemEntity;
 import com.studentoj.problem.entity.ProblemTestcaseEntity;
@@ -15,14 +16,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +32,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ProblemAdminService {
 
-    private static final Logger log = LoggerFactory.getLogger(ProblemAdminService.class);
+    private static final Pattern QUERY_ANSWER = Pattern.compile(
+            "^\\s*(?:\\(\\s*)*(?:SELECT|WITH)\\b", Pattern.CASE_INSENSITIVE);
 
     private final ProblemMapper problemMapper;
     private final ProblemTestcaseMapper testcaseMapper;
@@ -46,6 +47,31 @@ public class ProblemAdminService {
         List<ProblemEntity> problems = problemMapper.selectList(
                 new QueryWrapper<ProblemEntity>().orderByAsc("id"));
         return problems.stream().map(p -> toResponse(p, false)).toList();
+    }
+
+    public ProblemAdminPageResponse page(int requestedPage, int requestedSize, String keyword) {
+        int page = Math.max(1, requestedPage);
+        int size = Math.min(100, Math.max(1, requestedSize));
+        String value = keyword == null ? "" : keyword.trim();
+        QueryWrapper<ProblemEntity> condition = new QueryWrapper<>();
+        if (!value.isEmpty()) {
+            condition.and(wrapper -> {
+                if (value.matches("\\d+")) {
+                    wrapper.eq("id", Long.parseLong(value));
+                }
+                wrapper.or().like("title", value);
+            });
+        }
+        long total = problemMapper.selectCount(condition);
+        int offset = (page - 1) * size;
+        List<ProblemAdminResponse> items = total <= offset
+                ? List.of()
+                : problemMapper.selectList(condition.clone()
+                        .select("id", "title", "difficulty", "tags", "status")
+                        .orderByAsc("id")
+                        .last("LIMIT " + size + " OFFSET " + offset))
+                    .stream().map(p -> toResponse(p, false)).toList();
+        return new ProblemAdminPageResponse(items, total, page, size);
     }
 
     public ProblemAdminResponse detail(Long id) {
@@ -103,10 +129,19 @@ public class ProblemAdminService {
         if (request.answerSql() == null || request.answerSql().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "参考答案 SQL 不能为空");
         }
-        boolean hasTestcase = request.testcases() != null
-                && request.testcases().stream().anyMatch(s -> s != null && !s.isBlank());
-        if (!hasTestcase) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "至少需要一个测试用例（建表与造数据 SQL）");
+        if (!QUERY_ANSWER.matcher(request.answerSql()).find()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "题目参考答案必须是 SELECT/WITH 查询");
+        }
+        List<String> datasets = request.testcases();
+        boolean active = request.status() == null || request.status() == 1;
+        if (datasets == null || datasets.isEmpty() || datasets.size() > 3
+                || datasets.stream().anyMatch(sql -> sql == null || sql.isBlank())
+                || (active && datasets.size() != 3)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "发布题目需要恰好三个非空测试集：基础测试集、边界测试集一、边界测试集二；草稿可暂存一至三个。");
+        }
+        if (datasets.stream().map(String::trim).distinct().count() != datasets.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "测试集不能重复，请设计不同的边界数据。");
         }
     }
 
@@ -140,7 +175,7 @@ public class ProblemAdminService {
         }
     }
 
-    /** 把第 1 个测试用例的 init_sql 回写到 problem.init_sql，保证旧判题回退路径仍可用。 */
+    /** 基础测试集同时用于运行与提交中的第一个数据集。 */
     private void syncFirstTestcaseToProblem(ProblemEntity entity, List<String> testcases) {
         if (testcases == null) {
             return;
@@ -199,7 +234,7 @@ public class ProblemAdminService {
     }
 
     private static final String[] IMPORT_COLS =
-            {"标题", "难度", "标签", "描述", "输入结构", "期望输出", "参考答案SQL", "建表与造数据SQL"};
+            {"标题", "难度", "标签", "描述", "输入结构", "期望输出", "参考答案SQL", "基础测试集SQL", "边界测试集一SQL", "边界测试集二SQL"};
 
     public byte[] exportTemplate() {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -216,10 +251,19 @@ public class ProblemAdminService {
             example.createCell(4).setCellValue("student(id, name), score(student_id, course, score)");
             example.createCell(5).setCellValue("name | course | score");
             example.createCell(6).setCellValue("SELECT s.name, c.course, c.score FROM student s JOIN score c ON s.id = c.student_id WHERE c.score >= 80;");
-            example.createCell(7).setCellValue("CREATE TABLE student(id INT, name VARCHAR(32)); INSERT INTO student VALUES (1,'张三');");
-            for (int i = 0; i < IMPORT_COLS.length; i++) {
-                sheet.autoSizeColumn(i);
+            String schema = "CREATE TABLE student(id INT PRIMARY KEY, name VARCHAR(32)); "
+                    + "CREATE TABLE score(student_id INT, course VARCHAR(32), score INT); ";
+            example.createCell(7).setCellValue(schema + "INSERT INTO student VALUES (1,'张三'); "
+                    + "INSERT INTO score VALUES (1,'SQL',85);");
+            example.createCell(8).setCellValue(schema + "INSERT INTO student VALUES (1,'阈值学生'); "
+                    + "INSERT INTO score VALUES (1,'数学',79),(1,'SQL',80),(1,'英语',81);");
+            example.createCell(9).setCellValue(schema + "INSERT INTO student VALUES (1,'同名学生'),(2,'同名学生'),(3,'无成绩'); "
+                    + "INSERT INTO score VALUES (1,'SQL',100),(2,'SQL',100),(2,'数学',0);");
+            int[] widths = {28, 12, 22, 48, 40, 32, 56, 56, 56, 56};
+            for (int i = 0; i < widths.length; i++) {
+                sheet.setColumnWidth(i, Math.min(widths[i], 255) * 256);
             }
+            sheet.createFreezePane(0, 1);
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -246,6 +290,12 @@ public class ProblemAdminService {
                 if (title.isEmpty() || answerSql.isEmpty() || initSql.isEmpty()) {
                     continue;
                 }
+                String edgeOne = cellStr(row.getCell(8));
+                String edgeTwo = cellStr(row.getCell(9));
+                if (edgeOne.isEmpty() || edgeTwo.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "第 " + (i + 1) + " 行缺少边界测试集，请使用包含三个测试集的新模板。");
+                }
                 ProblemSaveRequest req = new ProblemSaveRequest(
                         title,
                         cellStr(row.getCell(1)),
@@ -254,13 +304,17 @@ public class ProblemAdminService {
                         cellStr(row.getCell(4)),
                         cellStr(row.getCell(5)),
                         answerSql,
-                        List.of(initSql),
+                        List.of(initSql, edgeOne, edgeTwo),
                         1);
                 try {
                     create(req);
                     count++;
+                } catch (ResponseStatusException e) {
+                    throw new ResponseStatusException(e.getStatusCode(),
+                            "第 " + (i + 1) + " 行导入失败：" + e.getReason(), e);
                 } catch (Exception e) {
-                    log.warn("Skip problem row {}: {}", i, e.getMessage());
+                    throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                            "第 " + (i + 1) + " 行保存失败，整份导入已回滚，请重试。", e);
                 }
             }
         } catch (IOException e) {

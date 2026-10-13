@@ -4,6 +4,7 @@ import com.studentoj.common.auth.AuthContext;
 import com.studentoj.common.auth.RequireRole;
 import com.studentoj.common.auth.Role;
 import com.studentoj.problem.dto.ProblemResponse;
+import com.studentoj.problem.dto.ProblemWindowResponse;
 import com.studentoj.problem.dto.SandboxExecuteResponse;
 import com.studentoj.problem.dto.SubmissionRequest;
 import com.studentoj.problem.dto.SubmissionResponse;
@@ -28,19 +29,38 @@ public class ProblemController {
     }
 
     @GetMapping("/api/problem/list")
-    @RequireRole(Role.STUDENT)
     public List<ProblemResponse> list() {
         return problemService.list(AuthContext.userId());
     }
 
+    @GetMapping("/api/problem/difficulty-counts")
+    public List<java.util.Map<String, Object>> difficultyCounts() {
+        return problemService.difficultyCounts();
+    }
+
+    @GetMapping("/api/problem/tags")
+    public List<String> tags() {
+        return problemService.tags();
+    }
+
+    @GetMapping("/api/problem/window")
+    public ProblemWindowResponse window(
+            @RequestParam(value = "centerId", required = false) Long centerId,
+            @RequestParam(value = "offset", required = false) Integer offset,
+            @RequestParam(value = "limit", defaultValue = "41") int limit,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "difficulty", required = false) String difficulty,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "tag", required = false) String tag) {
+        return problemService.window(AuthContext.userId(), centerId, offset, limit, keyword, difficulty, status, tag);
+    }
+
     @GetMapping("/api/problem/{id}")
-    @RequireRole(Role.STUDENT)
     public ProblemResponse detail(@PathVariable("id") Long id) {
         return problemService.detail(id, AuthContext.userId());
     }
 
     @GetMapping("/api/sql-problems/{id}")
-    @RequireRole(Role.STUDENT)
     public ProblemResponse sqlProblemDetail(@PathVariable("id") Long id) {
         return problemService.detail(id, AuthContext.userId());
     }
@@ -48,7 +68,7 @@ public class ProblemController {
     @PostMapping("/api/submission/judge")
     @RequireRole(Role.STUDENT)
     public SubmissionResponse submit(@RequestBody SubmissionRequest request) {
-        return problemService.submit(new SubmissionRequest(request.problemId(), request.sqlContent()), AuthContext.userId());
+        return problemService.submit(new SubmissionRequest(AuthContext.userId(), request.problemId(), request.sqlContent()));
     }
 
     @PostMapping("/api/sql-judge/submit")
@@ -73,14 +93,14 @@ public class ProblemController {
 
     @GetMapping("/api/submission/mine")
     @RequireRole(Role.STUDENT)
-    public List<SubmissionResponse> mine() {
-        return problemService.mine(AuthContext.userId());
+    public List<SubmissionResponse> mine(@RequestParam(value = "problemId", required = false) Long problemId) {
+        return problemService.mine(AuthContext.userId(), problemId);
     }
 
     @GetMapping("/api/sql-judge/history")
     @RequireRole(Role.STUDENT)
-    public List<SubmissionResponse> sqlJudgeHistory() {
-        return problemService.mine(AuthContext.userId());
+    public List<SubmissionResponse> sqlJudgeHistory(@RequestParam(value = "problemId", required = false) Long problemId) {
+        return problemService.mine(AuthContext.userId(), problemId);
     }
 
     @GetMapping("/api/submission/{id}")

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import {
   ArrowDown,
   Avatar,
+  Bell,
+  ChatLineSquare,
   Collection,
   DataAnalysis,
   Download,
@@ -21,6 +23,10 @@ import {
 } from '@element-plus/icons-vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import { useAuthStore } from '@/stores/auth'
+import { getLastSqlProblemId } from '@/utils/lastProblem'
+import { notificationApi } from '@/api'
+import { renderMarkdown } from '@/utils/markdown'
+import type { Notification } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,6 +34,12 @@ const auth = useAuthStore()
 
 const collapsed = ref(false)
 const mobileOpen = ref(false)
+const notifications = ref<Notification[]>([])
+const notificationOpen = ref(false)
+const notificationLoading = ref(false)
+const unreadCount = ref(0)
+const expandedNotificationIds = ref<Set<number>>(new Set())
+let notificationsUnavailable = false
 
 const isTeacherArea = computed(() => route.path.startsWith('/teacher'))
 const isSqlWorkspace = computed(() => route.name === 'sql-editor')
@@ -37,9 +49,10 @@ const brandSub = computed(() => (isTeacherArea.value ? '教师工作台' : '学�
 const studentMenus = [
   { label: '学习首页', path: '/student/dashboard', icon: DataAnalysis },
   { label: '题目列表', path: '/student/problems', icon: List },
-  { label: 'SQL 练习', path: '/student/editor/101', icon: EditPen },
+  { label: 'SQL 练习', path: '/student/editor', icon: EditPen },
   { label: '活跃统计', path: '/student/activity', icon: TrendCharts },
-  { label: '个人中心', path: '/student/profile', icon: User }
+  { label: '个人中心', path: '/student/profile', icon: User },
+  { label: '反馈工单', path: '/student/tickets', icon: ChatLineSquare }
 ]
 
 const teacherMenus = [
@@ -48,7 +61,9 @@ const teacherMenus = [
   { label: '教师管理', path: '/teacher/teachers', icon: Avatar },
   { label: '学生分组', path: '/teacher/groups', icon: School },
   { label: '题库管理', path: '/teacher/problems', icon: Collection },
-  { label: '成绩导出', path: '/teacher/export', icon: Download }
+  { label: '成绩导出', path: '/teacher/export', icon: Download },
+  { label: '通知栏', path: '/teacher/notifications', icon: Bell },
+  { label: '工单管理', path: '/teacher/tickets', icon: ChatLineSquare }
 ]
 
 const menus = computed(() => (isTeacherArea.value ? teacherMenus : studentMenus))
@@ -66,6 +81,10 @@ const isActive = (path: string) => {
 
 const navigate = (path: string) => {
   mobileOpen.value = false
+  if (path === '/student/editor' || path.startsWith('/student/editor/')) {
+    const lastProblemId = getLastSqlProblemId()
+    if (lastProblemId) path = `/student/editor/${lastProblemId}`
+  }
   router.push(path)
 }
 
@@ -78,6 +97,82 @@ const logout = async () => {
 }
 
 const initials = computed(() => auth.user?.realName?.slice(0, 1) ?? 'U')
+const loadNotifications = async () => {
+  if (auth.isTeacher || !auth.isLoggedIn || notificationsUnavailable) return
+  const session = auth.token
+  try {
+    const count = await notificationApi.unreadCount()
+    if (session === auth.token) unreadCount.value = count
+  } catch (error) {
+    if (session !== auth.token) return
+    // Keep older app images usable while they are being rolled forward to the
+    // notification-enabled backend. A missing optional route must not produce
+    // a toast every minute or keep issuing requests forever.
+    const status = (error as { response?: { status?: number } })?.response?.status
+    if (status === 404) {
+      notificationsUnavailable = true
+      unreadCount.value = 0
+    }
+  }
+}
+const toggleNotifications = async () => {
+  if (notificationsUnavailable || !auth.isLoggedIn || auth.isTeacher) return
+  notificationOpen.value = !notificationOpen.value
+  if (!notificationOpen.value) return
+  notificationLoading.value = true
+  const session = auth.token
+  try {
+    const list = await notificationApi.list()
+    if (session === auth.token) notifications.value = list
+  } catch (error) {
+    if (session !== auth.token) return
+    const status = (error as { response?: { status?: number } })?.response?.status
+    if (status === 404) {
+      notificationsUnavailable = true
+      notifications.value = []
+      notificationOpen.value = false
+    }
+  } finally {
+    if (session === auth.token) notificationLoading.value = false
+  }
+}
+const markNotificationRead = async (item: Notification) => {
+  if (item.read) return
+  const session = auth.token
+  await notificationApi.markRead(item.id)
+  if (session !== auth.token) return
+  item.read = true
+  unreadCount.value = Math.max(0, unreadCount.value - 1)
+}
+const toggleNotification = async (item: Notification) => {
+  const session = auth.token
+  const expanded = new Set(expandedNotificationIds.value)
+  if (expanded.has(item.id)) expanded.delete(item.id)
+  else expanded.add(item.id)
+  expandedNotificationIds.value = expanded
+  try { await markNotificationRead(item) } catch { return }
+  if (session === auth.token && item.link) {
+    notificationOpen.value = false
+    await router.push(item.link)
+  }
+}
+watch(() => auth.token, () => {
+  notifications.value = []
+  unreadCount.value = 0
+  notificationOpen.value = false
+  notificationLoading.value = false
+  expandedNotificationIds.value = new Set()
+  notificationsUnavailable = false
+  void loadNotifications()
+})
+onMounted(loadNotifications)
+let notificationTimer: number | undefined
+onMounted(() => {
+  notificationTimer = window.setInterval(loadNotifications, 60000)
+})
+onUnmounted(() => {
+  if (notificationTimer) window.clearInterval(notificationTimer)
+})
 </script>
 
 <!-- PLACEHOLDER_TEMPLATE -->
@@ -134,6 +229,9 @@ const initials = computed(() => auth.user?.realName?.slice(0, 1) ?? 'U')
         </div>
 
         <div class="header-right">
+          <button v-if="!isTeacherArea" class="notification-btn" type="button" aria-label="通知" @click="toggleNotifications">
+            <el-icon><Bell /></el-icon><span v-if="unreadCount" class="notification-dot">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+          </button>
           <ThemeToggle />
           <el-dropdown trigger="click">
             <div class="user-chip">
@@ -157,11 +255,49 @@ const initials = computed(() => auth.user?.realName?.slice(0, 1) ?? 'U')
         <router-view />
       </section>
     </div>
+    <div v-if="notificationOpen" class="notification-mask" @click.self="notificationOpen = false">
+      <section class="notification-panel" role="dialog" aria-label="通知列表" @click.stop>
+        <div class="notification-head"><strong>通知</strong><button type="button" @click="notificationOpen = false">关闭</button></div>
+        <div v-loading="notificationLoading" class="notification-list">
+          <el-empty v-if="!notificationLoading && !notifications.length" description="暂无通知" />
+          <article
+            v-for="item in notifications"
+            :key="item.id"
+            class="notification-item"
+            :class="{ unread: !item.read, expanded: expandedNotificationIds.has(item.id) }"
+            :aria-expanded="expandedNotificationIds.has(item.id)"
+            @click="toggleNotification(item)"
+          >
+            <div class="notification-item-title"><span>{{ item.title }}</span><i v-if="!item.read"></i></div>
+            <time>{{ item.publishAt ?? item.createdAt }}</time>
+            <div v-if="expandedNotificationIds.has(item.id)" class="notification-content markdown-body" v-html="renderMarkdown(item.content)"></div>
+          </article>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 <!-- PLACEHOLDER_TEMPLATE -->
 
 <style scoped>
+.notification-btn { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--color-muted); cursor: pointer; }
+.notification-btn:hover { background: var(--color-surface-3); color: var(--color-text-strong); }
+.notification-btn .el-icon { font-size: 19px; }
+.notification-dot { position: absolute; top: -2px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; background: var(--color-danger); color: #fff; font-size: 10px; line-height: 17px; text-align: center; }
+.notification-mask { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: start end; padding: 72px 28px 28px; background: rgba(15, 23, 42, .36); }
+.notification-panel { width: min(460px, calc(100vw - 32px)); max-height: min(680px, calc(100vh - 100px)); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-elevated); box-shadow: var(--shadow-raised); }
+.notification-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--color-border); color: var(--color-text-strong); }
+.notification-head button { border: 0; background: transparent; color: var(--color-muted); cursor: pointer; }
+.notification-list { max-height: 610px; overflow: auto; padding: 8px; }
+.notification-item { padding: 13px 12px; border-bottom: 1px solid var(--color-border); cursor: pointer; }
+.notification-item:last-child { border-bottom: 0; }
+.notification-item:hover { background: var(--color-surface-2); }
+.notification-item-title { display: flex; align-items: center; gap: 7px; color: var(--color-text-strong); font-weight: 700; }
+.notification-item-title i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-danger); }
+.notification-item time { display: block; margin-top: 4px; color: var(--color-muted); font-size: 12px; }
+.notification-content { margin-top: 9px; color: var(--color-text); font-size: 13px; line-height: 1.65; }
+.notification-content :deep(p) { margin: 0 0 7px; }
+.notification-content :deep(pre) { overflow: auto; padding: 8px; background: var(--color-surface-3); border-radius: 5px; }
 .workspace-shell {
   min-height: 100vh;
 }

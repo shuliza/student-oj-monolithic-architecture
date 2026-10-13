@@ -2,6 +2,7 @@ package com.studentoj.judge.service;
 
 import com.studentoj.judge.dto.JudgeRequest;
 import com.studentoj.judge.dto.JudgeResult;
+import com.studentoj.judge.dto.TestcaseResult;
 import com.studentoj.judge.entity.ProblemEntity;
 import com.studentoj.judge.entity.ProblemTestcaseEntity;
 import com.studentoj.judge.entity.SubmissionEntity;
@@ -32,17 +33,20 @@ public class JudgeService {
     private final SandboxService sandboxService;
     private final SubmissionMapper submissionMapper;
     private final ActivityRecorder activityRecorder;
+    private final JudgeResultPersistence resultPersistence;
 
     public JudgeService(ProblemMapper problemMapper,
                         ProblemTestcaseMapper testcaseMapper,
                         SandboxService sandboxService,
                         SubmissionMapper submissionMapper,
-                        ActivityRecorder activityRecorder) {
+                        ActivityRecorder activityRecorder,
+                        JudgeResultPersistence resultPersistence) {
         this.problemMapper = problemMapper;
         this.testcaseMapper = testcaseMapper;
         this.sandboxService = sandboxService;
         this.submissionMapper = submissionMapper;
         this.activityRecorder = activityRecorder;
+        this.resultPersistence = resultPersistence;
     }
 
     public JudgeResult rejudge(Long submissionId) {
@@ -69,25 +73,38 @@ public class JudgeService {
             return fail;
         }
 
-        // 收集数据集：优先用 problem_testcase 行；没有任何用例时回退到 problem.init_sql 单例。
-        List<String> initSqls = new ArrayList<>();
-        for (ProblemTestcaseEntity tc : testcaseMapper.selectByProblem(problem.getId())) {
-            if (tc.getInitSql() != null && !tc.getInitSql().isBlank()) {
-                initSqls.add(tc.getInitSql());
-            }
-        }
-        if (initSqls.isEmpty()) {
-            initSqls.add(problem.getInitSql());
+        // Run and Submit must use the same basic dataset. Missing, repeated or
+        // invalid ordinals are a configuration error, never a one-case pass.
+        List<ProblemTestcaseEntity> cases = testcaseMapper.selectByProblem(problem.getId());
+        if (!validThreeCases(problem, cases)) {
+            JudgeResult fail = new JudgeResult(request.submissionId(), "TESTCASE_CONFIGURATION_ERROR", 0, 0,
+                    "题目需要一个基础测试集和两个边界测试集，请联系教师完善测试集。");
+            persistIfNeeded(request, fail);
+            return fail;
         }
 
+        List<String> initSqls = cases.stream().map(ProblemTestcaseEntity::getInitSql).toList();
         JudgeResult result = judgeAllTestcases(request, problem, initSqls);
         persistIfNeeded(request, result);
         return result;
     }
 
+    private boolean validThreeCases(ProblemEntity problem, List<ProblemTestcaseEntity> cases) {
+        if (cases == null || cases.size() != 3 || problem.getInitSql() == null) return false;
+        for (int i = 0; i < 3; i++) {
+            ProblemTestcaseEntity testcase = cases.get(i);
+            if (testcase.getOrdinal() == null || testcase.getOrdinal() != i + 1
+                    || testcase.getInitSql() == null || testcase.getInitSql().isBlank()) return false;
+        }
+        if (cases.stream().map(testcase -> testcase.getInitSql().trim()).distinct().count() != 3) return false;
+        return problem.getInitSql().trim().equals(cases.get(0).getInitSql().trim());
+    }
+
     private JudgeResult judgeAllTestcases(JudgeRequest request, ProblemEntity problem, List<String> initSqls) {
         int totalRuntime = 0;
         int total = initSqls.size();
+        List<TestcaseResult> outcomes = new ArrayList<>(total);
+        TestcaseResult firstFailure = null;
         for (int i = 0; i < total; i++) {
             SandboxExecuteResponse resp = sandboxService.execute(new SandboxExecuteRequest(
                     initSqls.get(i),
@@ -95,21 +112,19 @@ public class JudgeService {
                     request.sqlContent()
             ));
 
-            String status = resp == null || resp.status() == null ? "RUNTIME_ERROR" : resp.status();
-            totalRuntime += resp == null || resp.runtimeMs() == null ? 0 : resp.runtimeMs();
-
-            // 任意用例未通过即整体失败，沿用该用例的状态并标注序号。
-            if (!"ACCEPTED".equals(status)) {
-                String detail = resp == null ? "沙箱无响应" : resp.message();
-                String message = total > 1
-                        ? String.format("测试用例 %d/%d 未通过：%s", i + 1, total, detail)
-                        : detail;
-                return new JudgeResult(request.submissionId(), status, 0, totalRuntime, message);
-            }
+            TestcaseResult outcome = TestcaseResult.from(i + 1, resp);
+            outcomes.add(outcome);
+            totalRuntime += outcome.runtimeMs() == null ? 0 : outcome.runtimeMs();
+            if (!"ACCEPTED".equals(outcome.status()) && firstFailure == null) firstFailure = outcome;
         }
 
-        String message = total > 1 ? String.format("全部 %d 个测试用例通过", total) : "结果集与参考答案一致";
-        return new JudgeResult(request.submissionId(), "ACCEPTED", 100, totalRuntime, message);
+        if (firstFailure != null) {
+            String message = String.format("测试集 %d/3 未通过：%s", firstFailure.ordinal(), firstFailure.message());
+            return new JudgeResult(request.submissionId(), firstFailure.status(), 0, totalRuntime,
+                    message, List.copyOf(outcomes));
+        }
+        // Passing submissions deliberately carry no dataset details.
+        return new JudgeResult(request.submissionId(), "ACCEPTED", 100, totalRuntime, "提交正确");
     }
 
     /**
@@ -120,16 +135,10 @@ public class JudgeService {
             return;
         }
         try {
-            int updated = submissionMapper.updateResult(result.submissionId(),
-                    result.status(),
-                    result.score() == null ? 0 : result.score(),
-                    result.runtimeMs() == null ? 0 : result.runtimeMs(),
-                    result.message());
-            if (updated == 0) {
-                log.warn("Judge finished for unknown submission {}", result.submissionId());
-            }
+            resultPersistence.save(result);
         } catch (Exception e) {
             log.warn("Failed to update submission {} after judge: {}", result.submissionId(), e.getMessage());
+            throw new IllegalStateException("无法保存判题结果，请稍后重试", e);
         }
         try {
             if (request.userId() != null && request.userId() > 0) {

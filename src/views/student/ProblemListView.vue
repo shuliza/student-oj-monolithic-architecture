@@ -7,6 +7,8 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import FilterBar from '@/components/ui/FilterBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useProblemStore } from '@/stores/problem'
+import { problemApi } from '@/api'
+import type { Problem } from '@/types'
 
 const router = useRouter()
 const store = useProblemStore()
@@ -17,63 +19,72 @@ const status = ref('')
 const sort = ref<'default' | 'passRateDesc' | 'passRateAsc'>('default')
 const page = ref(1)
 const pageSize = 10
+const total = ref(0)
+const loading = ref(false)
+const tagOptions = ref<string[]>([])
 
-const allTags = computed(() => {
-  const set = new Set<string>()
-  store.problems.forEach((p) => p.tags?.forEach((t) => set.add(t)))
-  return Array.from(set)
-})
-
-const filtered = computed(() => {
-  let list = store.problems.filter((item) => {
-    const hitKeyword = !keyword.value || item.title.includes(keyword.value)
-    const hitDifficulty = !difficulty.value || item.difficulty === difficulty.value
-    const hitTag = !tag.value || item.tags?.includes(tag.value)
-    const hitStatus = !status.value || item.status === status.value
-    return hitKeyword && hitDifficulty && hitTag && hitStatus
-  })
-  if (sort.value === 'passRateDesc') list = [...list].sort((a, b) => b.passRate - a.passRate)
-  if (sort.value === 'passRateAsc') list = [...list].sort((a, b) => a.passRate - b.passRate)
+const paged = computed(() => {
+  let list = [...store.problems]
+  if (sort.value === 'passRateDesc') list.sort((a, b) => b.passRate - a.passRate)
+  if (sort.value === 'passRateAsc') list.sort((a, b) => a.passRate - b.passRate)
   return list
 })
 
-const paged = computed(() => {
-  const start = (page.value - 1) * pageSize
-  return filtered.value.slice(start, start + pageSize)
+let requestId = 0
+const loadPage = async () => {
+  const current = ++requestId
+  loading.value = true
+  try {
+    const result = await problemApi.window({
+      offset: (page.value - 1) * pageSize,
+      limit: pageSize,
+      keyword: keyword.value || undefined,
+      difficulty: difficulty.value || undefined,
+      status: status.value || undefined,
+      tag: tag.value || undefined
+    })
+    if (current !== requestId) return
+    store.problems = result.items
+    total.value = result.total
+  } finally {
+    if (current === requestId) loading.value = false
+  }
+}
+
+watch([keyword, difficulty, tag, status, sort], async () => {
+  if (page.value !== 1) page.value = 1
+  else await loadPage()
 })
 
-watch([keyword, difficulty, tag, status, sort], () => {
-  page.value = 1
-})
-
-watch(() => filtered.value.length, (total) => {
-  page.value = Math.min(page.value, Math.max(1, Math.ceil(total / pageSize)))
-})
+watch(page, loadPage)
 
 const difficultyLabel = (value: string) =>
   value === 'EASY' ? '简单' : value === 'MEDIUM' ? '中等' : value === 'HARD' ? '困难' : value
 
-onMounted(store.fetchProblems)
+onMounted(async () => {
+  tagOptions.value = await problemApi.tags()
+  await loadPage()
+})
 </script>
 
 <!-- PLACEHOLDER_TEMPLATE -->
 <template>
   <div class="page">
-    <PageHeader title="题目列表" subtitle="按难度、标签和完成状态筛选题目。" />
+    <PageHeader title="题库" subtitle="按题号、名称、难度、标签和完成状态筛选题目。" />
 
-    <FilterBar v-model:keyword="keyword" search-placeholder="搜索题目">
+    <FilterBar v-model:keyword="keyword" search-placeholder="搜索题号或题目名称">
       <el-select v-model="difficulty" placeholder="难度" clearable style="width: 130px">
         <el-option label="简单" value="EASY" />
         <el-option label="中等" value="MEDIUM" />
         <el-option label="困难" value="HARD" />
       </el-select>
       <el-select v-model="tag" placeholder="标签" clearable filterable style="width: 150px">
-        <el-option v-for="t in allTags" :key="t" :label="t" :value="t" />
+        <el-option v-for="t in tagOptions" :key="t" :label="t" :value="t" />
       </el-select>
       <el-select v-model="status" placeholder="状态" clearable style="width: 130px">
-        <el-option label="未做过" value="TODO" />
-        <el-option label="已通过" value="ACCEPTED" />
-        <el-option label="未通过" value="FAILED" />
+        <el-option label="待攻略" value="TODO" />
+        <el-option label="已攻略" value="ACCEPTED" />
+        <el-option label="错误未解决" value="FAILED" />
       </el-select>
       <el-select v-model="sort" placeholder="排序" style="width: 150px">
         <el-option label="默认排序" value="default" />
@@ -83,7 +94,7 @@ onMounted(store.fetchProblems)
     </FilterBar>
 
     <el-card class="section-card">
-      <el-table v-if="paged.length" :data="paged">
+      <el-table v-loading="loading" v-if="paged.length" :data="paged" @row-click="(row: Problem) => router.push(`/student/editor/${row.id}`)">
         <el-table-column prop="title" label="题目" min-width="220" show-overflow-tooltip />
         <el-table-column label="难度" width="100">
           <template #default="{ row }">
@@ -103,17 +114,17 @@ onMounted(store.fetchProblems)
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button :icon="View" link type="primary" @click="router.push(`/student/problems/${row.id}`)">详情</el-button>
-            <el-button :icon="EditPen" link type="primary" @click="router.push(`/student/editor/${row.id}`)">练习</el-button>
+            <el-button :icon="View" link type="primary" @click.stop="router.push(`/student/problems/${row.id}`)">详情</el-button>
+            <el-button :icon="EditPen" link type="primary" @click.stop="router.push(`/student/editor/${row.id}`)">练习</el-button>
           </template>
         </el-table-column>
       </el-table>
       <EmptyState v-else description="没有符合条件的题目" />
 
-      <div v-if="filtered.length > pageSize" class="pager">
+      <div v-if="total > pageSize" class="pager">
         <el-pagination
           layout="prev, pager, next, total"
-          :total="filtered.length"
+          :total="total"
           :page-size="pageSize"
           :current-page="page"
           @current-change="(p: number) => (page = p)"

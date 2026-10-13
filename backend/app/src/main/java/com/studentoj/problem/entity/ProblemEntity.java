@@ -18,6 +18,10 @@ public class ProblemEntity {
     private String sampleInput;
     private String sampleOutput;
     private Integer status;
+    /** 原始题库来源，供题库清洗、追溯和后续增量导入使用。 */
+    private String source;
+    private String sourceId;
+    private Integer sourceLevel;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -41,6 +45,12 @@ public class ProblemEntity {
     public void setSampleOutput(String sampleOutput) { this.sampleOutput = sampleOutput; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+    public String getSourceId() { return sourceId; }
+    public void setSourceId(String sourceId) { this.sourceId = sourceId; }
+    public Integer getSourceLevel() { return sourceLevel; }
+    public void setSourceLevel(Integer sourceLevel) { this.sourceLevel = sourceLevel; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

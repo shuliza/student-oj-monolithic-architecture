@@ -26,11 +26,6 @@ const rules: FormRules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
-const demoAccounts = [
-  { label: '学生演示', username: 'student01', password: '123456', role: 'STUDENT' as const },
-  { label: '教师演示', username: 'teacher01', password: '123456', role: 'TEACHER' as const }
-]
-
 const highlights = [
   { value: 'SQL', label: '真实数据集训练' },
   { value: 'AI', label: '智能纠错建议' },
@@ -61,12 +56,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('mousemove', handleMouseMove)
 })
-
-const fillDemo = (account: (typeof demoAccounts)[number]) => {
-  form.username = account.username
-  form.password = account.password
-  form.role = account.role
-}
 
 const login = async () => {
   if (!formRef.value) return
@@ -194,19 +183,6 @@ const login = async () => {
           </el-button>
         </el-form>
 
-        <div class="demo-row">
-          <span class="demo-label">快速体验</span>
-          <el-button
-            v-for="account in demoAccounts"
-            :key="account.username"
-            size="small"
-            text
-            bg
-            @click="fillDemo(account)"
-          >
-            {{ account.label }}
-          </el-button>
-        </div>
       </div>
     </section>
   </div>
@@ -569,22 +545,6 @@ const login = async () => {
   margin-top: 4px;
 }
 
-.demo-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px dashed #fed7aa;
-  flex-wrap: wrap;
-}
-
-.demo-label {
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 700;
-}
-
 :deep(.el-form-item__label) {
   color: #334155;
   font-weight: 750;
@@ -682,8 +642,5 @@ const login = async () => {
     font-size: 26px;
   }
 
-  .demo-row {
-    align-items: stretch;
-  }
 }
 </style>

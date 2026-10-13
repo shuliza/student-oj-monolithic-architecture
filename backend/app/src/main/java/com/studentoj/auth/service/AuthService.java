@@ -10,11 +10,12 @@ import com.studentoj.auth.mapper.UserMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
+
+    private static final String DEFAULT_GROUP_NAME = "defaults";
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
@@ -26,19 +27,37 @@ public class AuthService {
         this.tokenStore = tokenStore;
     }
 
-    @Transactional
     public LoginResponse login(LoginRequest request) {
         if (request == null || request.username() == null || request.password() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "用户名和密码不能为空");
         }
 
-        UserEntity user = userMapper.selectOne(new QueryWrapper<UserEntity>().eq("username", request.username().trim()));
+        String identity = request.username().trim();
+        if (identity.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "用户名或学号不能为空");
+        }
+
+        // Teachers must always use their account name. Students may use either
+        // the account name or the student number. Resolve the username first so
+        // an accidentally duplicated/blank student_no can never make login
+        // ambiguous for an existing account.
+        String requestedRole = request.role() == null ? "" : request.role().trim().toUpperCase();
+        UserEntity user = userMapper.selectOne(new QueryWrapper<UserEntity>().eq("username", identity));
+        if (user == null && !"TEACHER".equals(requestedRole)) {
+            var matches = userMapper.selectList(new QueryWrapper<UserEntity>()
+                    .eq("student_no", identity)
+                    .eq("role", "STUDENT")
+                    .ne("student_no", ""));
+            if (matches.size() > 1) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "学号对应多个账号，请联系教师处理");
+            }
+            user = matches.isEmpty() ? null : matches.get(0);
+        }
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户不存在");
         }
-        if (!"ACTIVE".equalsIgnoreCase(user.getStatus()) || user.getSessionVersion() == null
-                || user.getRole() == null || user.getRole().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "账号状态不可用");
+        if ("DISABLED".equalsIgnoreCase(user.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "账号已被禁用");
         }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "密码错误");
@@ -48,27 +67,15 @@ public class AuthService {
                     "当前账号身份为 " + user.getRole() + "，无法以 " + request.role() + " 身份登录");
         }
 
-        UserEntity locked = userMapper.selectByIdForUpdate(user.getId());
-        if (locked == null || !"ACTIVE".equalsIgnoreCase(locked.getStatus())
-                || !java.util.Objects.equals(user.getSessionVersion(), locked.getSessionVersion())
-                || !java.util.Objects.equals(user.getPasswordHash(), locked.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "账号状态已变化，请重新登录");
-        }
-        LoginResponse payload = toResponse(null, locked);
+        LoginResponse payload = toResponse(null, user);
         String token = tokenStore.issue(payload);
-        return toResponse(token, locked);
+        return toResponse(token, user);
     }
 
     public LoginResponse me(String token) {
         LoginResponse cached = tokenStore.resolve(token);
         if (cached == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "会话已过期");
-        }
-        UserEntity current = userMapper.selectById(cached.userId());
-        int version = current == null || current.getSessionVersion() == null ? 0 : current.getSessionVersion();
-        if (current == null || !"ACTIVE".equalsIgnoreCase(current.getStatus()) || version != (cached.sessionVersion() == null ? 0 : cached.sessionVersion())) {
-            tokenStore.revoke(token);
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "会话已失效");
         }
         return cached;
     }
@@ -92,11 +99,8 @@ public class AuthService {
         if (!passwordEncoder.matches(request.oldPassword(), user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "原密码错误");
         }
-        int updated = userMapper.updatePassword(user.getId(), passwordEncoder.encode(request.newPassword().trim()), user.getSessionVersion() == null ? 0 : user.getSessionVersion());
-        if (updated != 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "账号状态已变化，请重试");
-        }
-        tokenStore.revokeUser(user.getId());
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword().trim()));
+        userMapper.updateById(user);
     }
 
     public LoginResponse updateProfile(String token, UpdateProfileRequest request) {
@@ -105,21 +109,29 @@ public class AuthService {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户不存在");
         }
-        String realName = request != null && request.realName() != null && !request.realName().isBlank() ? request.realName().trim() : user.getRealName();
-        String email = request != null && request.email() != null ? request.email().trim() : user.getEmail();
-        int updated = userMapper.updateProfileFields(user.getId(), realName, email, user.getSessionVersion() == null ? 0 : user.getSessionVersion());
-        if (updated != 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "资料已被其他请求修改，请重试");
+        if (request != null) {
+            if (request.realName() != null && !request.realName().isBlank()) {
+                user.setRealName(request.realName().trim());
+            }
+            if (request.email() != null) {
+                user.setEmail(request.email().trim());
+            }
         }
-        user.setRealName(realName);
-        user.setEmail(email);
+        userMapper.updateById(user);
         LoginResponse refreshed = toResponse(session.token(), user);
         tokenStore.update(token, refreshed);
         return refreshed;
     }
 
     private LoginResponse toResponse(String token, UserEntity user) {
-        String groupName = user.getGroupId() == null ? null : userMapper.selectGroupName(user.getGroupId());
+        // Keep the ungrouped state explicit across login/profile responses.  A
+        // deleted class clears group_id, so returning null here made the same
+        // student appear with different class labels in the student and
+        // teacher views.
+        String groupName = user.getGroupId() == null ? DEFAULT_GROUP_NAME : userMapper.selectGroupName(user.getGroupId());
+        if (groupName == null || groupName.isBlank()) {
+            groupName = DEFAULT_GROUP_NAME;
+        }
         return new LoginResponse(
                 token,
                 user.getId(),
@@ -129,8 +141,7 @@ public class AuthService {
                 user.getStudentNo(),
                 user.getEmail(),
                 groupName,
-                user.getStatus(),
-                user.getSessionVersion() == null ? 0 : user.getSessionVersion()
+                user.getStatus()
         );
     }
 }

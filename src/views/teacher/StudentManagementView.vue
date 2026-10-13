@@ -18,11 +18,11 @@ const createForm = reactive({ username: '', realName: '', studentNo: '', passwor
 const editVisible = ref(false)
 const editSaving = ref(false)
 const editId = ref<number | null>(null)
-const editForm = reactive({ realName: '', studentNo: '', groupName: '' })
+const editForm = reactive({ username: '', realName: '', studentNo: '', groupName: '' })
 
 const list = computed(() =>
   students.value.filter((item) => {
-    const hitKeyword = !keyword.value || item.realName.includes(keyword.value) || item.studentNo?.includes(keyword.value)
+    const hitKeyword = !keyword.value || item.realName.includes(keyword.value) || item.username.includes(keyword.value) || item.studentNo?.includes(keyword.value)
     const hitGroup = !group.value || item.groupName === group.value
     return hitKeyword && hitGroup
   })
@@ -79,9 +79,10 @@ const submitCreate = async () => {
 
 const openEdit = (row: User) => {
   editId.value = row.id
+  editForm.username = row.username
   editForm.realName = row.realName
   editForm.studentNo = row.studentNo ?? ''
-  editForm.groupName = row.groupName ?? ''
+  editForm.groupName = row.groupName && row.groupName !== 'defaults' ? row.groupName : ''
   editVisible.value = true
 }
 
@@ -91,9 +92,14 @@ const submitEdit = async () => {
     ElMessage.warning('请输入姓名')
     return
   }
+  if (!editForm.username.trim()) {
+    ElMessage.warning('请输入账号')
+    return
+  }
   editSaving.value = true
   try {
     await teacherApi.updateStudent(editId.value, {
+      username: editForm.username.trim(),
       realName: editForm.realName.trim(),
       studentNo: editForm.studentNo.trim(),
       groupName: editForm.groupName || undefined
@@ -106,6 +112,19 @@ const submitEdit = async () => {
   } finally {
     editSaving.value = false
   }
+}
+
+const deleteStudent = async (row: User) => {
+  try {
+    await ElMessageBox.confirm(
+      `确认永久删除学生「${row.realName}」（${row.username}）？该学生的提交记录、学习活动和 AI 建议也会被删除。`,
+      '删除学生',
+      { type: 'warning', confirmButtonText: '永久删除', cancelButtonText: '取消' }
+    )
+    await teacherApi.deleteStudent(row.id)
+    ElMessage.success('学生已删除')
+    await fetchStudents()
+  } catch {}
 }
 
 const toggleStatus = async (row: User) => {
@@ -144,7 +163,7 @@ const handleTemplateExport = async () => {
 const handleBatchImport = () => {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = '.xlsx'
+  input.accept = '.xlsx,.xls,.csv'
   input.onchange = async () => {
     const file = input.files?.[0]
     if (!file) return
@@ -180,7 +199,7 @@ onMounted(async () => {
   <div class="page">
     <PageHeader title="学生管理" subtitle="查看学生账号、班级分组和学习状态。" />
     <div class="toolbar toolbar-controls">
-      <el-input v-model="keyword" placeholder="姓名 / 学号" clearable style="width: 220px" />
+      <el-input v-model="keyword" placeholder="姓名 / 学号 / 账号" clearable style="width: 220px" />
       <el-select v-model="group" placeholder="班级" clearable style="width: 160px">
         <el-option v-for="item in groups" :key="item.id" :label="item.name" :value="item.name" />
       </el-select>
@@ -204,6 +223,7 @@ onMounted(async () => {
               {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
             </el-button>
             <el-button type="info" link size="small" @click="resetPassword(row)">重置密码</el-button>
+            <el-button type="danger" link size="small" @click="deleteStudent(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -237,6 +257,9 @@ onMounted(async () => {
 
     <el-dialog v-model="editVisible" title="编辑学生" width="480px" destroy-on-close>
       <el-form :model="editForm" label-width="80px">
+        <el-form-item label="账号" required>
+          <el-input v-model="editForm.username" placeholder="请输入登录账号" />
+        </el-form-item>
         <el-form-item label="姓名" required>
           <el-input v-model="editForm.realName" placeholder="请输入姓名" />
         </el-form-item>

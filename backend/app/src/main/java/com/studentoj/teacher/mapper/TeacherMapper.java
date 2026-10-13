@@ -29,8 +29,8 @@ public interface TeacherMapper {
     @Update("UPDATE user SET group_id = #{groupId} WHERE id = #{userId} AND role = 'STUDENT'")
     int assignUserToGroup(@Param("userId") Long userId, @Param("groupId") Long groupId);
 
-    @Update("UPDATE user SET group_id = NULL WHERE id = #{userId} AND group_id = #{groupId} AND role = 'STUDENT'")
-    int removeUserFromGroup(@Param("userId") Long userId, @Param("groupId") Long groupId);
+    @Update("UPDATE user SET group_id = NULL WHERE id = #{userId} AND role = 'STUDENT'")
+    int removeUserFromGroup(@Param("userId") Long userId);
 
     @Insert("INSERT INTO class_group(name, teacher_name, description) VALUES(#{name}, #{teacherName}, #{description})")
     int insertGroup(@Param("name") String name, @Param("teacherName") String teacherName, @Param("description") String description);
@@ -50,16 +50,46 @@ public interface TeacherMapper {
     @Select("SELECT id FROM user WHERE id = #{id} AND role = 'STUDENT'")
     Long selectStudentId(@Param("id") Long id);
 
-    @Update("UPDATE user SET real_name = #{realName}, student_no = #{studentNo}, group_id = #{groupId} " +
+    @Select("SELECT username FROM user WHERE id = #{id} AND role = 'STUDENT'")
+    String selectStudentUsername(@Param("id") Long id);
+
+    @Update("UPDATE user SET username = #{username}, real_name = #{realName}, student_no = #{studentNo}, group_id = #{groupId} " +
             "WHERE id = #{id} AND role = 'STUDENT'")
     int updateStudent(@Param("id") Long id, @Param("realName") String realName,
-                      @Param("studentNo") String studentNo, @Param("groupId") Long groupId);
+                      @Param("username") String username, @Param("studentNo") String studentNo,
+                      @Param("groupId") Long groupId);
 
-    @Update("UPDATE user SET status = #{status}, session_version = session_version + 1 WHERE id = #{id} AND role = 'STUDENT'")
+    @Update("UPDATE user SET status = #{status} WHERE id = #{id} AND role = 'STUDENT'")
     int updateStudentStatus(@Param("id") Long id, @Param("status") String status);
 
-    @Update("UPDATE user SET password_hash = #{passwordHash}, session_version = session_version + 1 WHERE id = #{id} AND role = 'STUDENT'")
+    @Update("UPDATE user SET password_hash = #{passwordHash} WHERE id = #{id} AND role = 'STUDENT'")
     int updateStudentPassword(@Param("id") Long id, @Param("passwordHash") String passwordHash);
+
+    @Select("SELECT id FROM submission WHERE user_id = #{userId}")
+    List<Long> selectSubmissionIdsByUser(@Param("userId") Long userId);
+
+    @Delete("<script>DELETE FROM processed_judge_event WHERE submission_id IN "
+            + "<foreach collection='submissionIds' item='submissionId' open='(' separator=',' close=')'>"
+            + "#{submissionId}</foreach></script>")
+    int deleteProcessedJudgeEvents(@Param("submissionIds") List<Long> submissionIds);
+
+    @Delete("DELETE FROM ai_suggestion WHERE user_id = #{userId}")
+    int deleteAiSuggestions(@Param("userId") Long userId);
+
+    @Delete("DELETE FROM student_activity WHERE user_id = #{userId}")
+    int deleteStudentActivity(@Param("userId") Long userId);
+
+    @Delete("DELETE FROM notification_read WHERE user_id = #{userId}")
+    int deleteNotificationReads(@Param("userId") Long userId);
+
+    @Delete("DELETE FROM sql_submission WHERE user_id = #{userId}")
+    int deleteLegacySqlSubmissions(@Param("userId") Long userId);
+
+    @Delete("DELETE FROM submission WHERE user_id = #{userId}")
+    int deleteSubmissions(@Param("userId") Long userId);
+
+    @Delete("DELETE FROM user WHERE id = #{id} AND role = 'STUDENT'")
+    int deleteStudent(@Param("id") Long id);
 
     @Insert("INSERT INTO user(username, password_hash, real_name, student_no, group_id, role, status) " +
             "VALUES(#{username}, #{passwordHash}, #{realName}, #{studentNo}, #{groupId}, 'STUDENT', 'ACTIVE')")
@@ -76,12 +106,6 @@ public interface TeacherMapper {
     @Select("SELECT COUNT(*) FROM user WHERE username = #{username}")
     int countByUsername(@Param("username") String username);
 
-    @Select("SELECT COUNT(*) FROM user WHERE student_no = #{studentNo} AND student_no <> ''")
-    int countByStudentNo(@Param("studentNo") String studentNo);
-
-    @Select("SELECT id FROM user WHERE student_no = #{studentNo} AND role = 'STUDENT' LIMIT 1")
-    Long selectStudentIdByStudentNo(@Param("studentNo") String studentNo);
-
     @Insert("INSERT INTO user(username, password_hash, real_name, email, student_no, role, status) " +
             "VALUES(#{username}, #{passwordHash}, #{realName}, #{email}, '', 'TEACHER', 'ACTIVE')")
     int insertTeacher(@Param("username") String username, @Param("passwordHash") String passwordHash,
@@ -90,10 +114,10 @@ public interface TeacherMapper {
     @Select("SELECT id FROM user WHERE id = #{id} AND role = 'TEACHER'")
     Long selectTeacherId(@Param("id") Long id);
 
-    @Update("UPDATE user SET status = #{status}, session_version = session_version + 1 WHERE id = #{id} AND role = 'TEACHER'")
+    @Update("UPDATE user SET status = #{status} WHERE id = #{id} AND role = 'TEACHER'")
     int updateTeacherStatus(@Param("id") Long id, @Param("status") String status);
 
-    @Update("UPDATE user SET password_hash = #{passwordHash}, session_version = session_version + 1 WHERE id = #{id} AND role = 'TEACHER'")
+    @Update("UPDATE user SET password_hash = #{passwordHash} WHERE id = #{id} AND role = 'TEACHER'")
     int updateTeacherPassword(@Param("id") Long id, @Param("passwordHash") String passwordHash);
 
 

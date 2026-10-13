@@ -58,6 +58,11 @@ public class TeacherController {
         teacherService.updateStudentStatus(id, body == null ? null : body.get("status"));
     }
 
+    @DeleteMapping("/students/{id}")
+    public void deleteStudent(@PathVariable("id") Long id) {
+        teacherService.deleteStudent(id);
+    }
+
     @PostMapping("/students/{id}/reset-password")
     public Map<String, Object> resetStudentPassword(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, String> body) {
         String newPassword = body == null ? null : body.get("newPassword");
@@ -107,13 +112,11 @@ public class TeacherController {
                 .body(bytes);
     }
 
-    @GetMapping(value = "/grades/export/student/{studentId}")
-    public ResponseEntity<byte[]> exportStudentGrades(@PathVariable("studentId") Long studentId, @RequestParam(defaultValue = "xlsx") String format) {
-        byte[] bytes = teacherService.exportStudentGrades(studentId, format);
-        boolean csv = TeacherService.isCsv(format);
-        MediaType contentType = csv ? new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8) : MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        return ResponseEntity.ok().contentType(contentType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=student-grades." + (csv ? "csv" : "xlsx"))
+    @GetMapping(value = "/grades/export/student/{studentId}", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    public ResponseEntity<byte[]> exportStudentGrades(@PathVariable("studentId") Long studentId) {
+        byte[] bytes = teacherService.exportStudentGrades(studentId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=student-grades.xlsx")
                 .body(bytes);
     }
 
@@ -157,7 +160,8 @@ public class TeacherController {
 
     @PostMapping("/students/import")
     public Map<String, Object> importStudents(@RequestParam("file") MultipartFile file) {
-        return teacherService.importStudents(file);
+        int count = teacherService.importStudents(file);
+        return Map.of("imported", count);
     }
 
     @GetMapping(value = "/groups/{id}/members/export", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -170,6 +174,7 @@ public class TeacherController {
 
     @PostMapping("/groups/{id}/members/import")
     public Map<String, Object> importGroupMembers(@PathVariable("id") Long id, @RequestParam("file") MultipartFile file) {
-        return teacherService.importGroupMembers(id, file);
+        int count = teacherService.importGroupMembers(id, file);
+        return Map.of("imported", count);
     }
 }

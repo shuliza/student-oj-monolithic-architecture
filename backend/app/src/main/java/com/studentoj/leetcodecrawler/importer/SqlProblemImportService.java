@@ -8,6 +8,8 @@ import com.studentoj.leetcodecrawler.dto.ParsedProblem;
 import com.studentoj.leetcodecrawler.entity.SqlProblem;
 import com.studentoj.leetcodecrawler.parser.ProblemParser;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,9 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class SqlProblemImportService {
+    private static final Pattern DML_PROMPT = Pattern.compile(
+            "(?i)(delete\\s*(?:语句|statement)|update\\s*(?:语句|statement)|insert\\s*(?:语句|statement)|"
+                    + "直接修改|不能使用\\s*select|删除\\s*所有重复|交换\\s*所有)");
     private final LeetCodeClient leetCodeClient;
     private final ProblemParser problemParser;
     private final ProblemImporter problemImporter;
@@ -31,8 +36,19 @@ public class SqlProblemImportService {
         int failed = 0;
         for (LeetCodeProblemSummary summary : summaries) {
             log.info("发现题目: {}", summary.title());
+            if (isNonQueryPrompt(summary.title())) {
+                skipped++;
+                log.info("跳过非查询题目: {}", summary.title());
+                continue;
+            }
             try {
                 LeetCodeProblemDetail detail = leetCodeClient.fetchProblemDetail(summary.titleSlug());
+                String content = detail.content() == null ? "" : detail.content();
+                if (isNonQueryPrompt(detail.title()) || DML_PROMPT.matcher(content).find()) {
+                    skipped++;
+                    log.info("跳过非查询题目: {}", detail.title());
+                    continue;
+                }
                 ParsedProblem parsed = problemParser.parse(detail);
                 log.info("解析成功: {}", detail.title());
                 ProblemImporter.ImportResult result = problemImporter.upsert(toEntity(detail, parsed));
@@ -50,6 +66,11 @@ public class SqlProblemImportService {
         }
         log.info("同步结束: inserted={}, updated={}, skipped={}, failed={}", inserted, updated, skipped, failed);
         return new SyncResult(summaries.size(), inserted, updated, skipped, failed);
+    }
+
+    private boolean isNonQueryPrompt(String title) {
+        String text = title == null ? "" : title.toLowerCase(Locale.ROOT);
+        return text.contains("删除重复的电子邮箱") || text.contains("变更性别");
     }
 
     public SyncResult syncIncremental() {

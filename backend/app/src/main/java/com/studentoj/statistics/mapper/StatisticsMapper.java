@@ -2,6 +2,7 @@ package com.studentoj.statistics.mapper;
 
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -263,6 +264,31 @@ public interface StatisticsMapper {
             ORDER BY g.id, u.student_no
             """)
     List<Map<String, Object>> selectStudentTodaySolved(
+            @Param("groupName") String groupName,
+            @Param("studentId") Long studentId);
+
+    @Select("""
+            SELECT u.id AS userId,
+                   u.student_no AS studentNo,
+                   u.real_name AS realName,
+                   g.name AS groupName,
+                   COUNT(DISTINCT s.problem_id) AS completedSqlCount
+            FROM user u
+            LEFT JOIN class_group g ON g.id = u.group_id
+            LEFT JOIN submission s
+              ON s.user_id = u.id
+             AND s.status = 'ACCEPTED'
+             AND s.submitted_at >= #{startDate}
+             AND s.submitted_at < DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            WHERE u.role = 'STUDENT'
+              AND (#{groupName} IS NULL OR g.name = #{groupName})
+              AND (#{studentId} IS NULL OR u.id = #{studentId})
+            GROUP BY u.id, u.student_no, u.real_name, g.id, g.name
+            ORDER BY g.id, u.student_no, u.id
+            """)
+    List<Map<String, Object>> selectStudentCompletion(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
             @Param("groupName") String groupName,
             @Param("studentId") Long studentId);
 }

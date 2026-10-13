@@ -1,3 +1,9 @@
 */target
 target
 .git
+outputs
+reports
+staging
+data
+datasets
+*.log

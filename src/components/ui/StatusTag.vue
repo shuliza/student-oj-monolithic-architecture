@@ -15,12 +15,13 @@ const map: Record<string, { label: string; tone: Tone }> = {
   TIME_LIMIT_EXCEEDED: { label: 'TIME LIMIT', tone: 'warning' },
   RESULT_LIMIT_EXCEEDED: { label: '结果过大', tone: 'warning' },
   SYSTEM_BUSY: { label: '系统繁忙', tone: 'warning' },
+  TESTCASE_CONFIGURATION_ERROR: { label: '测试集配置异常', tone: 'warning' },
   TLE: { label: 'TLE', tone: 'warning' },
   RUNTIME_ERROR: { label: 'RUNTIME ERROR', tone: 'info' },
   RE: { label: 'RE', tone: 'info' },
   PENDING: { label: 'PENDING', tone: 'pending' },
-  TODO: { label: '未做过', tone: 'info' },
-  FAILED: { label: '未通过', tone: 'danger' }
+  TODO: { label: '待攻略', tone: 'info' },
+  FAILED: { label: '错误未解决', tone: 'danger' }
 }
 
 const entry = computed(() => map[props.status] ?? { label: props.status, tone: 'info' as Tone })

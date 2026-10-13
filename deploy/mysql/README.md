@@ -5,13 +5,9 @@ MySQL 容器首次启动时，会按文件名顺序执行挂载到 `/docker-entr
 | 执行顺序 | 容器内文件名 | 源文件 | 作用 |
 | --- | --- | --- | --- |
 | 1 | `01-init.sql` | `init.sql` | 建库建表、沙箱库与账号、班级/用户/示例题等基础种子 |
-| 2 | `02-problems.sql` | `02-problems.sql` | `170fcbc` 版本完整 SQL 题库（323 题）与测试用例；替换基础示例题 |
-| 3 | `03-enable-problems.sql` | `03-enable-problems.sql` | 启用 id `1–323` 的全部题目，确保学生端可见 323 题 |
-| 4 | `04-session-version-upgrade.sql` | `session-version-upgrade.sql` | 补齐会话版本字段 |
+| 2 | `02-problems.sql` | `02-problems.sql` | 512 道仅查询题与对应测试用例 |
 
-全新数据库最终共有 323 道 SQL 题，题目 id 为 `1–323`。
-
-`02-problems.sql` 来自提交 `170fcbc`，会先清空 `init.sql` 的 4 道基础示例题，再写入完整的 323 道题。原始数据中有 1 道题处于停用状态，`03-enable-problems.sql` 会将 323 道题全部启用。`leetcode-problems-full.sql` 中的 73 道题均已包含在这 323 道题中，因此不再挂载到初始化目录，避免同一道题以不同 id 重复出现。
+`02-problems.sql` 会先清理 `problem` 与 `problem_testcase`，再导入完整题库数据。当前题库包含 256 道 LeetCode 查询题、23 道本地扩展题和 233 道精选 SpiderMan 查询题，共 512 行，仅保留内部难度 L3-L5；要求 `DELETE`/`UPDATE` 的题目不会进入学生题库。SpiderMan 题目携带完整的字段类型、主外键关系、CSV 数据初始化脚本和真实执行样例，并已用 MySQL 容器逐题验证。每道题都有 `source`、`source_id` 和 `source_level`，便于追溯与后续增量导入。
 
 重新初始化：
 
@@ -20,36 +16,17 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-## LeetCode SQL 题库（leetcode-problems-full.sql）
-
-收录 LeetCode 中国站 database 分类下的 73 道免费 SQL 题，每题包含：
-
-- `description`：中文题面（HTML 转纯文本，含示例表格）
-- `init_sql`：建表 + 造数脚本，判题时作为数据集
-- `answer_sql`：参考答案，判题基准（与学生 SQL 在同一数据集上比对结果集）
-- `problem_testcase`：每题 1 个数据集，内容即 `init_sql`
-
-题目 id 为 `1001`–`1073`，脚本执行时先删除该区间再写入，可重复执行。
-
-重新生成（使用 `tools/` 下已抓取的题面与答案）：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/generate-leetcode-problems-full.ps1
-```
-
-从 LeetCode 重新抓题面（会覆盖 `tools/leetcode-free-details.json`）：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/generate-leetcode-problems-full.ps1 -Fetch
-```
-
-`tools/answers.json` 保存每题的参考答案（LeetCode 公开接口不提供官方答案，需人工整理）。
-生成脚本会做两处必要修正，以适配本项目沙箱（仅关闭 `ONLY_FULL_GROUP_BY`，保留严格模式）：
-
-- 表名大小写：`not-boring-movies`、`customer-placing-the-largest-number-of-orders` 的题面表名为全小写；
-- 日期格式：`sales-person` 题面样本日期为 `M/D/YYYY`，改写为 `YYYY-MM-DD`。
-
 ## 重新生成 02-problems.sql
+
+题库由可重复执行的流水线生成。流水线会先按参考 SQL 的首个语句和题面语义过滤非查询题，再计算内部 L2-L5 难度、做规范化 SQL 去重，并把扩展题的 staging 数据写入 `staging/query_questions.jsonl`：
+
+```bash
+python3 scripts/build_query_bank.py
+```
+
+本地扩展题维护在 `scripts/query-bank-expansion.json`；SpiderMan 扩展由 `scripts/build_spiderman_expansion.py` 从 `datasets/spiderman/dataset_mysql` 构建。该脚本默认每个合格数据库最多选 3 道高质量题、总量最多 240 道，过滤过于简单的单表查询，并用运行中的 MySQL 容器验证初始化、参考查询和样例输出；当前正式种子经验证写入 233 道 SpiderMan 题。题面翻译缓存位于 `scripts/spiderman-translations.json`，外部翻译服务不可用时会使用可审计的中文教学模板。PGExercises 保留为 PostgreSQL 候选源，未在未翻译/未验证前写入 MySQL 正式题库。不要直接覆盖正式 SQL 种子。
+
+流水线在环境中安装了 SQLGlot 时优先使用 MySQL AST 做规范化和难度分析；未安装时会自动回退到内置的 SQL 词法规则。可选安装：`python3 -m pip install sqlglot`。
 
 如果运行中的数据库里更新了题目，可以用 `mysqldump` 重新导出：
 

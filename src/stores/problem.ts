@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { problemApi, submissionApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
-import { isCurrentSession, sessionSnapshot } from '@/utils/session'
 import type { Problem, Submission } from '@/types'
 
 export const useProblemStore = defineStore('problem', {
@@ -10,27 +9,20 @@ export const useProblemStore = defineStore('problem', {
     submissions: [] as Submission[]
   }),
   actions: {
-    resetState() {
-      this.problems = []
-      this.submissions = []
-    },
     async fetchProblems() {
-      const snapshot = sessionSnapshot()
       try {
-        const problems = await problemApi.list()
-        if (isCurrentSession(snapshot)) this.problems = problems
+        const result = await problemApi.window({ offset: 0, limit: 40 })
+        this.problems = result.items
       } catch {
-        if (isCurrentSession(snapshot)) this.problems = []
+        this.problems = []
       }
     },
     async fetchSubmissions(params?: { groupName?: string; studentId?: number }) {
-      const snapshot = sessionSnapshot()
       try {
         const auth = useAuthStore()
-        const submissions = auth.isTeacher ? await submissionApi.list(params) : await submissionApi.mine()
-        if (isCurrentSession(snapshot)) this.submissions = submissions
+        this.submissions = auth.isTeacher ? await submissionApi.list(params) : await submissionApi.mine()
       } catch {
-        if (isCurrentSession(snapshot)) this.submissions = []
+        this.submissions = []
       }
     }
   }

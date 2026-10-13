@@ -16,7 +16,8 @@ const router = createRouter({
         { path: 'problems/:id', name: 'problem-detail', component: () => import('@/views/student/ProblemDetailView.vue') },
         { path: 'editor/:id?', name: 'sql-editor', component: () => import('@/views/student/SqlEditorView.vue') },
         { path: 'profile', name: 'profile', component: () => import('@/views/student/ProfileView.vue') },
-        { path: 'activity', name: 'activity', component: () => import('@/views/student/ActivityView.vue') }
+        { path: 'activity', name: 'activity', component: () => import('@/views/student/ActivityView.vue') },
+        { path: 'tickets', name: 'student-tickets', component: () => import('@/views/student/TicketView.vue') }
       ]
     },
     {
@@ -29,7 +30,9 @@ const router = createRouter({
         { path: 'teachers', name: 'teacher-management', component: () => import('@/views/teacher/TeacherManagementView.vue') },
         { path: 'groups', name: 'group-management', component: () => import('@/views/teacher/GroupManagementView.vue') },
         { path: 'problems', name: 'problem-management', component: () => import('@/views/teacher/ProblemManagementView.vue') },
-        { path: 'export', name: 'export-center', component: () => import('@/views/teacher/ExportCenterView.vue') }
+        { path: 'export', name: 'export-center', component: () => import('@/views/teacher/ExportCenterView.vue') },
+        { path: 'notifications', name: 'teacher-notifications', component: () => import('@/views/teacher/NotificationManagementView.vue') },
+        { path: 'tickets', name: 'teacher-tickets', component: () => import('@/views/teacher/TicketManagementView.vue') }
       ]
     }
   ]

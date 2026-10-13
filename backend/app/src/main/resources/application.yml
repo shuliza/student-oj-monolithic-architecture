@@ -4,15 +4,22 @@ server:
 spring:
   application:
     name: student-oj
+  servlet:
+    multipart:
+      max-file-size: ${TICKET_MAX_FILE_SIZE:10MB}
+      max-request-size: ${TICKET_MAX_REQUEST_SIZE:35MB}
   # 业务主库（auth / problem / judge / ai / statistics / teacher / leetcode-crawler 共用）
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:student_oj}?useSSL=false&useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
-    username: ${MYSQL_USERNAME:studentoj}
-    password: ${MYSQL_PASSWORD:}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
     hikari:
-      maximum-pool-size: ${MAIN_DB_POOL_SIZE:20}
-      connection-timeout: 5000
+      maximum-pool-size: ${MAIN_DB_POOL_SIZE:10}
+      minimum-idle: ${MAIN_DB_MIN_IDLE:2}
+      connection-timeout: ${MAIN_DB_CONNECTION_TIMEOUT_MS:5000}
+      idle-timeout: ${MAIN_DB_IDLE_TIMEOUT_MS:300000}
+      max-lifetime: ${MAIN_DB_MAX_LIFETIME_MS:1200000}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -26,11 +33,15 @@ mybatis-plus:
     banner: false
 
 studentoj:
+  ticket:
+    upload-dir: ${STUDENTOJ_TICKET_UPLOAD_DIR:/app/data/tickets}
   # 鉴权
   auth:
     token:
-      ttl-seconds: 86400
-    internal-secret: ${STUDENTOJ_AUTH_INTERNAL_SECRET:}
+      # Keep a browser session for seven days by default; operators can tune
+      # this without rebuilding the image.
+      ttl-seconds: ${STUDENTOJ_AUTH_TOKEN_TTL_SECONDS:604800}
+    internal-secret: ${STUDENTOJ_AUTH_INTERNAL_SECRET:student-oj-internal-v1}
   # 提交限流与题目缓存
   submission:
     run-min-interval-ms: ${RUN_MIN_INTERVAL_MS:2500}
@@ -40,15 +51,18 @@ studentoj:
   sandbox:
     query-timeout-seconds: 5
     max-rows: 5000
-    max-concurrent-executions: ${SANDBOX_MAX_CONCURRENT_EXECUTIONS:16}
+    max-concurrent-executions: ${SANDBOX_MAX_CONCURRENT_EXECUTIONS:10}
     acquire-timeout-ms: ${SANDBOX_ACQUIRE_TIMEOUT_MS:1500}
     datasource:
-      jdbc-url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${SANDBOX_MYSQL_DATABASE:student_oj_sandbox}?useSSL=false&useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      jdbc-url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${SANDBOX_MYSQL_DATABASE:student_oj_sandbox}?useSSL=false&useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&allowMultiQueries=true
       driver-class-name: com.mysql.cj.jdbc.Driver
       username: ${SANDBOX_MYSQL_USERNAME:sandbox}
-      password: ${SANDBOX_MYSQL_PASSWORD:}
-      maximum-pool-size: ${SANDBOX_DB_POOL_SIZE:32}
-      connection-timeout: 5000
+      password: ${SANDBOX_MYSQL_PASSWORD:sandbox123}
+      maximum-pool-size: ${SANDBOX_DB_POOL_SIZE:16}
+      minimum-idle: ${SANDBOX_DB_MIN_IDLE:2}
+      connection-timeout: ${SANDBOX_DB_CONNECTION_TIMEOUT_MS:5000}
+      idle-timeout: ${SANDBOX_DB_IDLE_TIMEOUT_MS:300000}
+      max-lifetime: ${SANDBOX_DB_MAX_LIFETIME_MS:1200000}
   # AI 建议（DeepSeek 外部 API）
   ai:
     mode: ${STUDENTOJ_AI_MODE:auto}

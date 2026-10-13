@@ -48,8 +48,9 @@ public interface SubmissionMapper extends BaseMapper<SubmissionEntity> {
             LEFT JOIN problem p ON p.id = s.problem_id
             LEFT JOIN user u ON u.id = s.user_id
             WHERE s.user_id = #{userId}
+              AND (#{problemId} IS NULL OR s.problem_id = #{problemId})
             ORDER BY s.submitted_at DESC
             LIMIT 100
             """)
-    List<Map<String, Object>> selectByUser(@Param("userId") Long userId);
+    List<Map<String, Object>> selectByUser(@Param("userId") Long userId, @Param("problemId") Long problemId);
 }

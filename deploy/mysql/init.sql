@@ -33,7 +33,6 @@ CREATE TABLE IF NOT EXISTS user (
   student_no    VARCHAR(32)  NOT NULL DEFAULT '',
   group_id      BIGINT       DEFAULT NULL,
   status        VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE',
-  session_version INT NOT NULL DEFAULT 0,
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -47,24 +46,29 @@ CREATE TABLE IF NOT EXISTS problem (
   description   TEXT,
   difficulty    VARCHAR(16)  NOT NULL DEFAULT 'EASY',
   tags          VARCHAR(255) NOT NULL DEFAULT '',
-  init_sql      TEXT,
-  answer_sql    TEXT,
+  init_sql      LONGTEXT,
+  answer_sql    LONGTEXT,
   sample_input  TEXT,
   sample_output TEXT,
   status        INT          NOT NULL DEFAULT 1,
+  source        VARCHAR(64)  NOT NULL DEFAULT 'builtin',
+  source_id     VARCHAR(128) DEFAULT NULL,
+  source_level  TINYINT      DEFAULT NULL,
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id)
+  PRIMARY KEY (id),
+  KEY idx_problem_status_id (status, id)
 );
 
 -- 题目测试用例：每条 = 一个独立数据集（建表 + 造数据）。
 -- 判题时对每个用例分别执行「学生 SQL vs 参考 answer_sql」，全部通过才判 ACCEPTED。
--- 没有任何用例行时，judge 回退到 problem.init_sql 作为单一数据集。
+-- ordinal 1 是基础集，与 problem.init_sql 一致；ordinal 2/3 是边界集。
+-- 发布题目提交时必须恰好三个数据集，运行只执行基础集。
 CREATE TABLE IF NOT EXISTS problem_testcase (
   id         BIGINT   NOT NULL AUTO_INCREMENT,
   problem_id BIGINT   NOT NULL,
   ordinal    INT      NOT NULL DEFAULT 1,
-  init_sql   TEXT,
+  init_sql   LONGTEXT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_testcase_problem (problem_id, ordinal)
@@ -88,6 +92,14 @@ CREATE TABLE IF NOT EXISTS submission (
   KEY idx_submission_problem_status_user (problem_id, status, user_id),
   KEY idx_submission_user_time (user_id, submitted_at)
 );
+
+-- Large per-case comparisons are fetched only for failed submission details.
+CREATE TABLE IF NOT EXISTS submission_judge_detail (
+  submission_id BIGINT NOT NULL,
+  result_json LONGTEXT NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (submission_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS student_activity (
   id               BIGINT     NOT NULL AUTO_INCREMENT,
@@ -116,6 +128,91 @@ CREATE TABLE IF NOT EXISTS ai_suggestion (
   KEY idx_ai_user_problem_time (user_id, problem_id, created_at),
   KEY idx_ai_submission (submission_id)
 );
+
+CREATE TABLE IF NOT EXISTS notification (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  title VARCHAR(200) NOT NULL,
+  content LONGTEXT NOT NULL,
+  link VARCHAR(500) NULL,
+  recipient_user_id BIGINT NULL,
+  publish_at DATETIME NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'DRAFT',
+  created_by BIGINT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_notification_publish (status, publish_at),
+  KEY idx_notification_creator (created_by)
+);
+
+CREATE TABLE IF NOT EXISTS notification_read (
+  user_id BIGINT NOT NULL,
+  notification_id BIGINT NOT NULL,
+  read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, notification_id),
+  KEY idx_notification_read_notification (notification_id)
+);
+
+CREATE TABLE IF NOT EXISTS ticket (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  student_id BIGINT NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  severity VARCHAR(16) NOT NULL DEFAULT 'SUGGESTION',
+  content LONGTEXT NOT NULL,
+  original_content LONGTEXT NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'UNREVIEWED',
+  handler_id BIGINT DEFAULT NULL,
+  handling_description LONGTEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  closed_at DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY idx_ticket_student (student_id, updated_at),
+  KEY idx_ticket_status (status, severity, updated_at),
+  KEY idx_ticket_handler (handler_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ticket_attachment (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  ticket_id BIGINT NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  storage_name VARCHAR(255) NOT NULL,
+  storage_path VARCHAR(512) NOT NULL,
+  content_type VARCHAR(128) NOT NULL,
+  file_size BIGINT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_ticket_attachment_ticket (ticket_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ticket_status_history (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  ticket_id BIGINT NOT NULL,
+  from_status VARCHAR(16) DEFAULT NULL,
+  to_status VARCHAR(16) NOT NULL,
+  changed_by BIGINT NOT NULL,
+  note LONGTEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_ticket_history_ticket (ticket_id, id),
+  KEY idx_ticket_history_actor (changed_by)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ticket_edit_history (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  ticket_id BIGINT NOT NULL,
+  changed_by BIGINT NOT NULL,
+  old_title VARCHAR(200) NOT NULL,
+  new_title VARCHAR(200) NOT NULL,
+  old_severity VARCHAR(16) NOT NULL,
+  new_severity VARCHAR(16) NOT NULL,
+  old_content LONGTEXT NOT NULL,
+  new_content LONGTEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_ticket_edit_ticket (ticket_id, id),
+  KEY idx_ticket_edit_actor (changed_by)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS sql_problem (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,

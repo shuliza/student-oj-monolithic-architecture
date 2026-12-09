@@ -1,3 +1,17 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.springframework.web.bind.annotation.DeleteMapping
+ *  org.springframework.web.bind.annotation.GetMapping
+ *  org.springframework.web.bind.annotation.PathVariable
+ *  org.springframework.web.bind.annotation.PostMapping
+ *  org.springframework.web.bind.annotation.PutMapping
+ *  org.springframework.web.bind.annotation.RequestBody
+ *  org.springframework.web.bind.annotation.RequestMapping
+ *  org.springframework.web.bind.annotation.RequestParam
+ *  org.springframework.web.bind.annotation.RestController
+ */
 package com.studentoj.notification.controller;
 
 import com.studentoj.common.auth.AuthContext;
@@ -19,36 +33,54 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping(value={"/api"})
 public class NotificationController {
     private final NotificationService service;
-    public NotificationController(NotificationService service) { this.service = service; }
 
-    @GetMapping("/teacher/notifications")
-    @RequireRole(Role.TEACHER)
-    public List<NotificationResponse> teacherList() { return service.teacherList(); }
+    public NotificationController(NotificationService service) {
+        this.service = service;
+    }
 
-    @PostMapping("/teacher/notifications")
-    @RequireRole(Role.TEACHER)
-    public NotificationResponse create(@RequestBody NotificationRequest request) { return service.create(request, AuthContext.userId()); }
+    @GetMapping(value={"/teacher/notifications"})
+    @RequireRole(value={Role.TEACHER})
+    public List<NotificationResponse> teacherList() {
+        return this.service.teacherList();
+    }
 
-    @PutMapping("/teacher/notifications/{id}")
-    @RequireRole(Role.TEACHER)
-    public NotificationResponse update(@PathVariable Long id, @RequestBody NotificationRequest request) { return service.update(id, request); }
+    @PostMapping(value={"/teacher/notifications"})
+    @RequireRole(value={Role.TEACHER})
+    public NotificationResponse create(@RequestBody NotificationRequest request) {
+        return this.service.create(request, AuthContext.userId());
+    }
 
-    @DeleteMapping("/teacher/notifications/{id}")
-    @RequireRole(Role.TEACHER)
-    public void delete(@PathVariable Long id) { service.delete(id); }
+    @PutMapping(value={"/teacher/notifications/{id}"})
+    @RequireRole(value={Role.TEACHER})
+    public NotificationResponse update(@PathVariable Long id, @RequestBody NotificationRequest request) {
+        return this.service.update(id, request);
+    }
 
-    @GetMapping("/notifications")
-    @RequireRole(Role.STUDENT)
-    public List<NotificationResponse> studentList(@RequestParam(defaultValue = "30") int limit) { return service.studentList(AuthContext.userId(), limit); }
+    @DeleteMapping(value={"/teacher/notifications/{id}"})
+    @RequireRole(value={Role.TEACHER})
+    public void delete(@PathVariable Long id) {
+        this.service.delete(id);
+    }
 
-    @GetMapping("/notifications/unread-count")
-    @RequireRole(Role.STUDENT)
-    public Map<String, Integer> unreadCount() { return Map.of("count", service.unreadCount(AuthContext.userId())); }
+    @GetMapping(value={"/notifications"})
+    @RequireRole(value={Role.STUDENT})
+    public List<NotificationResponse> studentList(@RequestParam(defaultValue="30") int limit) {
+        return this.service.studentList(AuthContext.userId(), limit);
+    }
 
-    @PostMapping("/notifications/{id}/read")
-    @RequireRole(Role.STUDENT)
-    public void markRead(@PathVariable Long id) { service.markRead(AuthContext.userId(), id); }
+    @GetMapping(value={"/notifications/unread-count"})
+    @RequireRole(value={Role.STUDENT})
+    public Map<String, Integer> unreadCount() {
+        return Map.of("count", this.service.unreadCount(AuthContext.userId()));
+    }
+
+    @PostMapping(value={"/notifications/{id}/read"})
+    @RequireRole(value={Role.STUDENT})
+    public void markRead(@PathVariable Long id) {
+        this.service.markRead(AuthContext.userId(), id);
+    }
 }
+

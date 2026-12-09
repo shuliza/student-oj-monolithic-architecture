@@ -89,7 +89,10 @@ public class SandboxService {
             return response("RUNTIME_ERROR", 0, "Reference answer SQL is missing.", false, null);
         }
 
-        String studentSql = trimTrailingSemicolon(request.studentSql());
+        String studentSql = trimTrailingSemicolon(stripComments(request.studentSql()));
+        if (isBlank(studentSql)) {
+            return response("RUNTIME_ERROR", 0, "Student SQL must not be empty.", false, null);
+        }
         String validationError = validateStudentSql(studentSql);
 
         String databaseName = "oj_run_" + UUID.randomUUID().toString().replace("-", "");
@@ -363,6 +366,96 @@ public class SandboxService {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /**
+     * 去掉学生 SQL 中的注释后再交给解析与执行。
+     * MySQL 只把 "--" 后紧跟空白的内容当作注释，学生写 "--注释"、"---注释" 时会直接语法报错，
+     * JSqlParser 也不认识 "#" 注释；这些写法语义上都是注释，判题不应因此失败。
+     */
+    private String stripComments(String sql) {
+        if (isBlank(sql)) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(sql.length());
+        boolean single = false;
+        boolean doubleQuoted = false;
+        boolean backtick = false;
+        for (int i = 0; i < sql.length(); i++) {
+            char ch = sql.charAt(i);
+            char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
+            if (single) {
+                out.append(ch);
+                if (ch == '\\' && next != '\0') {
+                    out.append(next);
+                    i++;
+                } else if (ch == '\'') {
+                    if (next == '\'') {
+                        out.append(next);
+                        i++;
+                    } else {
+                        single = false;
+                    }
+                }
+                continue;
+            }
+            if (doubleQuoted || backtick) {
+                char quote = doubleQuoted ? '"' : '`';
+                out.append(ch);
+                if (ch == quote) {
+                    if (next == quote) {
+                        out.append(next);
+                        i++;
+                    } else {
+                        doubleQuoted = false;
+                        backtick = false;
+                    }
+                }
+                continue;
+            }
+            if (ch == '\'') {
+                single = true;
+                out.append(ch);
+                continue;
+            }
+            if (ch == '"') {
+                doubleQuoted = true;
+                out.append(ch);
+                continue;
+            }
+            if (ch == '`') {
+                backtick = true;
+                out.append(ch);
+                continue;
+            }
+            if ((ch == '-' && next == '-' && isLineCommentStart(sql, i)) || ch == '#') {
+                while (i < sql.length() && sql.charAt(i) != '\n' && sql.charAt(i) != '\r') {
+                    i++;
+                }
+                out.append(' ');
+                continue;
+            }
+            if (ch == '/' && next == '*') {
+                int close = sql.indexOf("*/", i + 2);
+                i = close == -1 ? sql.length() : close + 1;
+                out.append(' ');
+                continue;
+            }
+            out.append(ch);
+        }
+        return out.toString();
+    }
+
+    /**
+     * "--" 是否开启行注释：MySQL 要求其后紧跟空白，这里对前面是空白或行首的情况放宽，
+     * 保证 "--注释"、"AS( --注释" 这类写法被当作注释，同时不破坏 a--b 这类算术表达式。
+     */
+    private boolean isLineCommentStart(String sql, int index) {
+        char after = index + 2 < sql.length() ? sql.charAt(index + 2) : '\0';
+        if (after == '\0' || Character.isWhitespace(after)) {
+            return true;
+        }
+        return index == 0 || Character.isWhitespace(sql.charAt(index - 1));
     }
 
     private String stripSqlLiteralsAndComments(String sql) {

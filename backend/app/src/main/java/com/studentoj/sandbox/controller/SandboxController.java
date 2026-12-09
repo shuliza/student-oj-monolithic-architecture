@@ -1,3 +1,13 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.springframework.web.bind.annotation.GetMapping
+ *  org.springframework.web.bind.annotation.PostMapping
+ *  org.springframework.web.bind.annotation.RequestBody
+ *  org.springframework.web.bind.annotation.RequestMapping
+ *  org.springframework.web.bind.annotation.RestController
+ */
 package com.studentoj.sandbox.controller;
 
 import com.studentoj.sandbox.dto.SandboxExecuteRequest;
@@ -10,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/sandbox")
+@RequestMapping(value={"/api/sandbox"})
 public class SandboxController {
     private final SandboxService sandboxService;
 
@@ -18,13 +28,14 @@ public class SandboxController {
         this.sandboxService = sandboxService;
     }
 
-    @PostMapping("/sql/execute")
+    @PostMapping(value={"/sql/execute"})
     public SandboxExecuteResponse execute(@RequestBody SandboxExecuteRequest request) {
-        return sandboxService.execute(request);
+        return this.sandboxService.execute(request);
     }
 
-    @GetMapping("/health")
+    @GetMapping(value={"/health"})
     public String health() {
         return "sandbox ok";
     }
 }
+

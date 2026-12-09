@@ -1,3 +1,14 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.jsoup.Jsoup
+ *  org.jsoup.nodes.Document
+ *  org.jsoup.nodes.Element
+ *  org.jsoup.select.Elements
+ *  org.springframework.stereotype.Component
+ *  org.springframework.util.StringUtils
+ */
 package com.studentoj.leetcodecrawler.parser;
 
 import java.util.ArrayList;
@@ -10,6 +21,7 @@ import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -19,40 +31,34 @@ public class SchemaParser {
     private static final Pattern INPUT_TABLE_PATTERN = Pattern.compile("(?m)^([A-Za-z][A-Za-z0-9_]*)\\s*=\\s*$");
 
     public SchemaParseResult parse(String html, String mysqlSchemas, String example) {
-        if (StringUtils.hasText(mysqlSchemas)) {
-            return new SchemaParseResult(mysqlSchemas.trim(), extractInsertSql(mysqlSchemas), mysqlSchemas.trim());
+        if (StringUtils.hasText((String)mysqlSchemas)) {
+            return new SchemaParseResult(mysqlSchemas.trim(), this.extractInsertSql(mysqlSchemas), mysqlSchemas.trim());
         }
-        Document document = Jsoup.parse(html == null ? "" : html);
-        Map<String, List<ColumnDef>> schemas = readSchemaTables(document);
-        String createSql = buildCreateSql(schemas);
-        String insertSql = buildInsertSql(example);
+        Document document = Jsoup.parse((String)(html == null ? "" : html));
+        Map<String, List<ColumnDef>> schemas = this.readSchemaTables(document);
+        String createSql = this.buildCreateSql(schemas);
+        String insertSql = this.buildInsertSql(example);
         return new SchemaParseResult(createSql, insertSql, createSql);
     }
 
     private Map<String, List<ColumnDef>> readSchemaTables(Document document) {
-        Map<String, List<ColumnDef>> result = new LinkedHashMap<>();
+        LinkedHashMap<String, List<ColumnDef>> result = new LinkedHashMap<String, List<ColumnDef>>();
         for (Element table : document.select("table")) {
-            String tableName = findTableName(table);
-            if (!StringUtils.hasText(tableName)) {
-                continue;
-            }
-            List<ColumnDef> columns = readColumns(table);
-            if (!columns.isEmpty()) {
-                result.put(tableName, columns);
-            }
+            List<ColumnDef> columns;
+            String tableName = this.findTableName(table);
+            if (!StringUtils.hasText((String)tableName) || (columns = this.readColumns(table)).isEmpty()) continue;
+            result.put(tableName, columns);
         }
         return result;
     }
 
     private String findTableName(Element table) {
         Element cursor = table;
-        for (int i = 0; i < 4 && cursor != null; i++) {
+        for (int i = 0; i < 4 && cursor != null; ++i) {
+            Matcher matcher;
             Element previous = cursor.previousElementSibling();
-            if (previous != null) {
-                Matcher matcher = TABLE_NAME_PATTERN.matcher(previous.text());
-                if (matcher.find()) {
-                    return matcher.group(1);
-                }
+            if (previous != null && (matcher = TABLE_NAME_PATTERN.matcher(previous.text())).find()) {
+                return matcher.group(1);
             }
             cursor = previous;
         }
@@ -61,18 +67,15 @@ public class SchemaParser {
     }
 
     private List<ColumnDef> readColumns(Element table) {
-        List<ColumnDef> columns = new ArrayList<>();
-        List<Element> rows = table.select("tr");
-        for (int i = 1; i < rows.size(); i++) {
-            List<Element> cells = rows.get(i).select("td,th");
-            if (cells.size() < 2) {
-                continue;
-            }
-            String column = cells.get(0).text().replace("`", "").trim();
-            String type = cells.get(1).text().trim();
-            if (StringUtils.hasText(column) && StringUtils.hasText(type)) {
-                columns.add(new ColumnDef(column, toMysqlType(type)));
-            }
+        ArrayList<ColumnDef> columns = new ArrayList<ColumnDef>();
+        Elements rows = table.select("tr");
+        for (int i = 1; i < rows.size(); ++i) {
+            Elements cells = ((Element)rows.get(i)).select("td,th");
+            if (cells.size() < 2) continue;
+            String column = ((Element)cells.get(0)).text().replace("`", "").trim();
+            String type = ((Element)cells.get(1)).text().trim();
+            if (!StringUtils.hasText((String)column) || !StringUtils.hasText((String)type)) continue;
+            columns.add(new ColumnDef(column, this.toMysqlType(type)));
         }
         return columns;
     }
@@ -124,14 +127,12 @@ public class SchemaParser {
     }
 
     private List<List<String>> readAsciiRows(String text) {
-        List<List<String>> rows = new ArrayList<>();
+        ArrayList<List<String>> rows = new ArrayList<List<String>>();
         for (String line : text.split("\\R")) {
             String trimmed = line.trim();
-            if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) {
-                continue;
-            }
+            if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) continue;
             String[] cells = trimmed.substring(1, trimmed.length() - 1).split("\\|");
-            List<String> row = new ArrayList<>();
+            ArrayList<String> row = new ArrayList<String>();
             for (String cell : cells) {
                 row.add(cell.trim());
             }
@@ -169,7 +170,7 @@ public class SchemaParser {
     }
 
     private String sqlLiteral(String value) {
-        if (!StringUtils.hasText(value) || "null".equalsIgnoreCase(value)) {
+        if (!StringUtils.hasText((String)value) || "null".equalsIgnoreCase(value)) {
             return "NULL";
         }
         if (value.matches("-?\\d+(\\.\\d+)?")) {
@@ -184,3 +185,4 @@ public class SchemaParser {
     private record ColumnDef(String name, String type) {
     }
 }
+

@@ -1,7 +1,12 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.studentoj.common.auth;
 
+import com.studentoj.common.auth.CurrentUser;
+
 public final class AuthContext {
-    private static final ThreadLocal<CurrentUser> HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<CurrentUser> HOLDER = new ThreadLocal();
 
     private AuthContext() {
     }
@@ -19,15 +24,15 @@ public final class AuthContext {
     }
 
     public static Long userId() {
-        return currentUser().userId();
+        return AuthContext.currentUser().userId();
     }
 
     public static String role() {
-        return currentUser().role();
+        return AuthContext.currentUser().role();
     }
 
     public static boolean isTeacher() {
-        String role = role();
+        String role = AuthContext.role();
         return "TEACHER".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
     }
 
@@ -35,3 +40,4 @@ public final class AuthContext {
         HOLDER.remove();
     }
 }
+

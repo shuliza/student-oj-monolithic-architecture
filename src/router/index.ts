@@ -14,6 +14,7 @@ const router = createRouter({
         { path: 'dashboard', name: 'student-dashboard', component: () => import('@/views/student/DashboardView.vue') },
         { path: 'problems', name: 'problem-list', component: () => import('@/views/student/ProblemListView.vue') },
         { path: 'problems/:id', name: 'problem-detail', component: () => import('@/views/student/ProblemDetailView.vue') },
+        { path: 'favorites', name: 'problem-favorites', component: () => import('@/views/student/ProblemFavoritesView.vue') },
         { path: 'editor/:id?', name: 'sql-editor', component: () => import('@/views/student/SqlEditorView.vue') },
         { path: 'profile', name: 'profile', component: () => import('@/views/student/ProfileView.vue') },
         { path: 'activity', name: 'activity', component: () => import('@/views/student/ActivityView.vue') },

@@ -1,3 +1,16 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  jakarta.servlet.http.HttpServletRequest
+ *  org.springframework.http.ResponseEntity
+ *  org.springframework.web.bind.annotation.GetMapping
+ *  org.springframework.web.bind.annotation.PostMapping
+ *  org.springframework.web.bind.annotation.PutMapping
+ *  org.springframework.web.bind.annotation.RequestBody
+ *  org.springframework.web.bind.annotation.RequestMapping
+ *  org.springframework.web.bind.annotation.RestController
+ */
 package com.studentoj.auth.controller;
 
 import com.studentoj.auth.dto.ChangePasswordRequest;
@@ -6,7 +19,6 @@ import com.studentoj.auth.dto.LoginResponse;
 import com.studentoj.auth.dto.UpdateProfileRequest;
 import com.studentoj.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,49 +28,43 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping(value={"/api/auth"})
 public class AuthController {
-
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
 
-    @PostMapping("/login")
+    @PostMapping(value={"/login"})
     public LoginResponse login(@RequestBody LoginRequest request) {
-        return authService.login(request);
+        return this.authService.login(request);
     }
 
-    @PostMapping("/logout")
+    @PostMapping(value={"/logout"})
     public void logout(HttpServletRequest request) {
-        authService.logout(extractToken(request));
+        this.authService.logout(this.extractToken(request));
     }
 
-    @GetMapping("/me")
+    @GetMapping(value={"/me"})
     public LoginResponse me(HttpServletRequest request) {
-        return authService.me(extractToken(request));
+        return this.authService.me(this.extractToken(request));
     }
 
-    @PostMapping("/password")
+    @PostMapping(value={"/password"})
     public void changePassword(HttpServletRequest request, @RequestBody ChangePasswordRequest body) {
-        authService.changePassword(extractToken(request), body);
+        this.authService.changePassword(this.extractToken(request), body);
     }
 
-    @PutMapping("/profile")
+    @PutMapping(value={"/profile"})
     public LoginResponse updateProfile(HttpServletRequest request, @RequestBody UpdateProfileRequest body) {
-        return authService.updateProfile(extractToken(request), body);
+        return this.authService.updateProfile(this.extractToken(request), body);
     }
 
-    @GetMapping("/introspect")
+    @GetMapping(value={"/introspect"})
     public ResponseEntity<Void> introspect(HttpServletRequest request) {
-        LoginResponse user = authService.me(extractToken(request));
-        return ResponseEntity.noContent()
-                .header("X-Auth-User-Id", String.valueOf(user.userId()))
-                .header("X-Auth-Username", user.username())
-                .header("X-Auth-User-Role", user.role())
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .build();
+        LoginResponse user = this.authService.me(this.extractToken(request));
+        return ResponseEntity.noContent().header("X-Auth-User-Id", new String[]{String.valueOf(user.userId())}).header("X-Auth-Username", new String[]{user.username()}).header("X-Auth-User-Role", new String[]{user.role()}).header("Cache-Control", new String[]{"no-store"}).build();
     }
 
     private String extractToken(HttpServletRequest request) {
@@ -72,3 +78,4 @@ public class AuthController {
         return header.trim();
     }
 }
+

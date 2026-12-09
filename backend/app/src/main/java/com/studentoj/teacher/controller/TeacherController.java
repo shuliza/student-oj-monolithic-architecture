@@ -1,3 +1,21 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.springframework.http.MediaType
+ *  org.springframework.http.ResponseEntity
+ *  org.springframework.http.ResponseEntity$BodyBuilder
+ *  org.springframework.web.bind.annotation.DeleteMapping
+ *  org.springframework.web.bind.annotation.GetMapping
+ *  org.springframework.web.bind.annotation.PathVariable
+ *  org.springframework.web.bind.annotation.PostMapping
+ *  org.springframework.web.bind.annotation.PutMapping
+ *  org.springframework.web.bind.annotation.RequestBody
+ *  org.springframework.web.bind.annotation.RequestMapping
+ *  org.springframework.web.bind.annotation.RequestParam
+ *  org.springframework.web.bind.annotation.RestController
+ *  org.springframework.web.multipart.MultipartFile
+ */
 package com.studentoj.teacher.controller;
 
 import com.studentoj.common.auth.RequireRole;
@@ -11,9 +29,9 @@ import com.studentoj.teacher.dto.StudentUpdateRequest;
 import com.studentoj.teacher.dto.TeacherAccountResponse;
 import com.studentoj.teacher.dto.TeacherCreateRequest;
 import com.studentoj.teacher.service.TeacherService;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,8 +46,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/teacher")
-@RequireRole(Role.TEACHER)
+@RequestMapping(value={"/api/teacher"})
+@RequireRole(value={Role.TEACHER})
 public class TeacherController {
     private final TeacherService teacherService;
 
@@ -37,144 +55,134 @@ public class TeacherController {
         this.teacherService = teacherService;
     }
 
-    @GetMapping("/students")
+    @GetMapping(value={"/students"})
     public List<StudentResponse> students() {
-        return teacherService.students();
+        return this.teacherService.students();
     }
 
-    @PostMapping("/students")
+    @PostMapping(value={"/students"})
     public Map<String, Object> createStudent(@RequestBody StudentCreateRequest request) {
-        teacherService.createStudent(request);
+        this.teacherService.createStudent(request);
         return Map.of("created", true);
     }
 
-    @PutMapping("/students/{id}")
-    public void updateStudent(@PathVariable("id") Long id, @RequestBody StudentUpdateRequest request) {
-        teacherService.updateStudent(id, request);
+    @PutMapping(value={"/students/{id}"})
+    public void updateStudent(@PathVariable(value="id") Long id, @RequestBody StudentUpdateRequest request) {
+        this.teacherService.updateStudent(id, request);
     }
 
-    @PutMapping("/students/{id}/status")
-    public void updateStudentStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        teacherService.updateStudentStatus(id, body == null ? null : body.get("status"));
+    @PutMapping(value={"/students/{id}/status"})
+    public void updateStudentStatus(@PathVariable(value="id") Long id, @RequestBody Map<String, String> body) {
+        this.teacherService.updateStudentStatus(id, body == null ? null : body.get("status"));
     }
 
-    @DeleteMapping("/students/{id}")
-    public void deleteStudent(@PathVariable("id") Long id) {
-        teacherService.deleteStudent(id);
+    @DeleteMapping(value={"/students/{id}"})
+    public void deleteStudent(@PathVariable(value="id") Long id) {
+        this.teacherService.deleteStudent(id);
     }
 
-    @PostMapping("/students/{id}/reset-password")
-    public Map<String, Object> resetStudentPassword(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, String> body) {
+    @PostMapping(value={"/students/{id}/reset-password"})
+    public Map<String, Object> resetStudentPassword(@PathVariable(value="id") Long id, @RequestBody(required=false) Map<String, String> body) {
         String newPassword = body == null ? null : body.get("newPassword");
-        teacherService.resetStudentPassword(id, newPassword);
+        this.teacherService.resetStudentPassword(id, newPassword);
         return Map.of("reset", true);
     }
 
-    @GetMapping("/teachers")
+    @GetMapping(value={"/teachers"})
     public List<TeacherAccountResponse> teachers() {
-        return teacherService.teachers();
+        return this.teacherService.teachers();
     }
 
-    @PostMapping("/teachers")
+    @PostMapping(value={"/teachers"})
     public Map<String, Object> createTeacher(@RequestBody TeacherCreateRequest request) {
-        teacherService.createTeacher(request);
+        this.teacherService.createTeacher(request);
         return Map.of("created", true);
     }
 
-    @PutMapping("/teachers/{id}/status")
-    public void updateTeacherStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        teacherService.updateTeacherStatus(id, body == null ? null : body.get("status"));
+    @PutMapping(value={"/teachers/{id}/status"})
+    public void updateTeacherStatus(@PathVariable(value="id") Long id, @RequestBody Map<String, String> body) {
+        this.teacherService.updateTeacherStatus(id, body == null ? null : body.get("status"));
     }
 
-    @PostMapping("/teachers/{id}/reset-password")
-    public Map<String, Object> resetTeacherPassword(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, String> body) {
+    @PostMapping(value={"/teachers/{id}/reset-password"})
+    public Map<String, Object> resetTeacherPassword(@PathVariable(value="id") Long id, @RequestBody(required=false) Map<String, String> body) {
         String newPassword = body == null ? null : body.get("newPassword");
-        teacherService.resetTeacherPassword(id, newPassword);
+        this.teacherService.resetTeacherPassword(id, newPassword);
         return Map.of("reset", true);
     }
 
-    @GetMapping("/groups")
+    @GetMapping(value={"/groups"})
     public List<ClassGroupResponse> groups() {
-        return teacherService.groups();
+        return this.teacherService.groups();
     }
 
-    @PostMapping("/grades/export")
+    @PostMapping(value={"/grades/export"})
     public ResponseEntity<byte[]> exportGrades(@RequestBody ExportRequest request) {
-        byte[] bytes = teacherService.exportGrades(request);
+        byte[] bytes = this.teacherService.exportGrades(request);
         boolean csv = TeacherService.isCsv(request == null ? null : request.format());
         String filename = csv ? "student-grades.csv" : "student-grades.xlsx";
-        MediaType contentType = csv
-                ? new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8)
-                : MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        return ResponseEntity.ok()
-                .contentType(contentType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
-                .body(bytes);
+        MediaType contentType = csv ? new MediaType("text", "csv", StandardCharsets.UTF_8) : MediaType.parseMediaType((String)"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        return ((ResponseEntity.BodyBuilder)ResponseEntity.ok().contentType(contentType).header("Content-Disposition", new String[]{"attachment; filename=" + filename})).body(bytes);
     }
 
-    @GetMapping(value = "/grades/export/student/{studentId}", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    public ResponseEntity<byte[]> exportStudentGrades(@PathVariable("studentId") Long studentId) {
-        byte[] bytes = teacherService.exportStudentGrades(studentId);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=student-grades.xlsx")
-                .body(bytes);
+    @GetMapping(value={"/grades/export/student/{studentId}"}, produces={"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})
+    public ResponseEntity<byte[]> exportStudentGrades(@PathVariable(value="studentId") Long studentId) {
+        byte[] bytes = this.teacherService.exportStudentGrades(studentId);
+        return ((ResponseEntity.BodyBuilder)ResponseEntity.ok().header("Content-Disposition", new String[]{"attachment; filename=student-grades.xlsx"})).body(bytes);
     }
 
-    @PostMapping("/groups")
+    @PostMapping(value={"/groups"})
     public void createGroup(@RequestBody GroupRequest request) {
-        teacherService.createGroup(request);
+        this.teacherService.createGroup(request);
     }
 
-    @PutMapping("/groups/{id}")
-    public void updateGroup(@PathVariable("id") Long id, @RequestBody GroupRequest request) {
-        teacherService.updateGroup(id, request);
+    @PutMapping(value={"/groups/{id}"})
+    public void updateGroup(@PathVariable(value="id") Long id, @RequestBody GroupRequest request) {
+        this.teacherService.updateGroup(id, request);
     }
 
-    @DeleteMapping("/groups/{id}")
-    public void deleteGroup(@PathVariable("id") Long id) {
-        teacherService.deleteGroup(id);
+    @DeleteMapping(value={"/groups/{id}"})
+    public void deleteGroup(@PathVariable(value="id") Long id) {
+        this.teacherService.deleteGroup(id);
     }
 
-    @GetMapping("/groups/{id}/members")
-    public List<StudentResponse> getGroupMembers(@PathVariable("id") Long id) {
-        return teacherService.getGroupMembers(id);
+    @GetMapping(value={"/groups/{id}/members"})
+    public List<StudentResponse> getGroupMembers(@PathVariable(value="id") Long id) {
+        return this.teacherService.getGroupMembers(id);
     }
 
-    @PostMapping("/groups/{id}/members")
-    public void addGroupMembers(@PathVariable("id") Long id, @RequestBody List<Long> studentIds) {
-        teacherService.addGroupMembers(id, studentIds);
+    @PostMapping(value={"/groups/{id}/members"})
+    public void addGroupMembers(@PathVariable(value="id") Long id, @RequestBody List<Long> studentIds) {
+        this.teacherService.addGroupMembers(id, studentIds);
     }
 
-    @DeleteMapping("/groups/{id}/members")
-    public void removeGroupMembers(@PathVariable("id") Long id, @RequestBody List<Long> studentIds) {
-        teacherService.removeGroupMembers(id, studentIds);
+    @DeleteMapping(value={"/groups/{id}/members"})
+    public void removeGroupMembers(@PathVariable(value="id") Long id, @RequestBody List<Long> studentIds) {
+        this.teacherService.removeGroupMembers(id, studentIds);
     }
 
-    @GetMapping(value = "/students/template", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    @GetMapping(value={"/students/template"}, produces={"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})
     public ResponseEntity<byte[]> exportStudentTemplate() {
-        byte[] bytes = teacherService.exportStudentTemplate();
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=student-template.xlsx")
-                .body(bytes);
+        byte[] bytes = this.teacherService.exportStudentTemplate();
+        return ((ResponseEntity.BodyBuilder)ResponseEntity.ok().header("Content-Disposition", new String[]{"attachment; filename=student-template.xlsx"})).body(bytes);
     }
 
-    @PostMapping("/students/import")
-    public Map<String, Object> importStudents(@RequestParam("file") MultipartFile file) {
-        int count = teacherService.importStudents(file);
+    @PostMapping(value={"/students/import"})
+    public Map<String, Object> importStudents(@RequestParam(value="file") MultipartFile file) {
+        int count = this.teacherService.importStudents(file);
         return Map.of("imported", count);
     }
 
-    @GetMapping(value = "/groups/{id}/members/export", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    public ResponseEntity<byte[]> exportGroupMembers(@PathVariable("id") Long id) {
-        byte[] bytes = teacherService.exportGroupMembers(id);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=group-members.xlsx")
-                .body(bytes);
+    @GetMapping(value={"/groups/{id}/members/export"}, produces={"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})
+    public ResponseEntity<byte[]> exportGroupMembers(@PathVariable(value="id") Long id) {
+        byte[] bytes = this.teacherService.exportGroupMembers(id);
+        return ((ResponseEntity.BodyBuilder)ResponseEntity.ok().header("Content-Disposition", new String[]{"attachment; filename=group-members.xlsx"})).body(bytes);
     }
 
-    @PostMapping("/groups/{id}/members/import")
-    public Map<String, Object> importGroupMembers(@PathVariable("id") Long id, @RequestParam("file") MultipartFile file) {
-        int count = teacherService.importGroupMembers(id, file);
+    @PostMapping(value={"/groups/{id}/members/import"})
+    public Map<String, Object> importGroupMembers(@PathVariable(value="id") Long id, @RequestParam(value="file") MultipartFile file) {
+        int count = this.teacherService.importGroupMembers(id, file);
         return Map.of("imported", count);
     }
 }
+

@@ -1,3 +1,12 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.slf4j.Logger
+ *  org.slf4j.LoggerFactory
+ *  org.springframework.stereotype.Service
+ *  org.springframework.transaction.annotation.Transactional
+ */
 package com.studentoj.statistics.service;
 
 import com.studentoj.statistics.mapper.StudentActivityMapper;
@@ -7,14 +16,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 学生活跃度记录入口。判题完成时由 JudgeService 进程内直接调用，并按 submission_id 幂等去重。
- */
 @Service
 public class ActivityRecorder {
-
     private static final Logger log = LoggerFactory.getLogger(ActivityRecorder.class);
-
     private final StudentActivityMapper activityMapper;
 
     public ActivityRecorder(StudentActivityMapper activityMapper) {
@@ -23,13 +27,13 @@ public class ActivityRecorder {
 
     @Transactional
     public void record(Long submissionId, Long userId, LocalDate date, boolean accepted) {
-        if (submissionId == null || userId == null || userId <= 0) {
+        if (submissionId == null || userId == null || userId <= 0L) {
             return;
         }
-        // markProcessed 利用 processed_judge_event 唯一键做幂等：重复 submissionId 返回 0，直接跳过。
-        if (activityMapper.markProcessed(submissionId) == 0) {
+        if (this.activityMapper.markProcessed(submissionId) == 0) {
             return;
         }
-        activityMapper.upsertIncrement(userId, date, accepted ? 1 : 0);
+        this.activityMapper.upsertIncrement(userId, date, accepted ? 1 : 0);
     }
 }
+

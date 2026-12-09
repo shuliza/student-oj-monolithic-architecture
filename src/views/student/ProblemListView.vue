@@ -6,6 +6,7 @@ import StatusTag from '@/components/ui/StatusTag.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import FilterBar from '@/components/ui/FilterBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import ProblemFavoriteButton from '@/components/ProblemFavoriteButton.vue'
 import { useProblemStore } from '@/stores/problem'
 import { problemApi } from '@/api'
 import type { Problem } from '@/types'
@@ -95,7 +96,14 @@ onMounted(async () => {
 
     <el-card class="section-card">
       <el-table v-loading="loading" v-if="paged.length" :data="paged" @row-click="(row: Problem) => router.push(`/student/editor/${row.id}`)">
-        <el-table-column prop="title" label="题目" min-width="220" show-overflow-tooltip />
+        <el-table-column label="题目" min-width="220" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div class="problem-title-cell">
+              <span :title="row.title">{{ row.title }}</span>
+              <ProblemFavoriteButton :key="row.id" v-model="row.favorited" :problem-id="row.id" />
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="难度" width="100">
           <template #default="{ row }">
             <span class="diff" :class="row.difficulty.toLowerCase()">{{ difficultyLabel(row.difficulty) }}</span>
@@ -158,5 +166,17 @@ onMounted(async () => {
   display: flex;
   justify-content: flex-end;
   margin-top: var(--space-4);
+}
+
+.problem-title-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.problem-title-cell > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

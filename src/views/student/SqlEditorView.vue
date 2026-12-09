@@ -5,12 +5,14 @@ import { ElMessage, ElNotification } from 'element-plus'
 import { ArrowLeft, ArrowRight, Document, Operation, RefreshRight, Upload, VideoPlay } from '@element-plus/icons-vue'
 const SqlMonacoEditor = defineAsyncComponent(() => import('@/components/SqlMonacoEditor.vue'))
 import StatusTag from '@/components/ui/StatusTag.vue'
+import ProblemFavoriteButton from '@/components/ProblemFavoriteButton.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import { problemApi, submissionApi } from '@/api'
 import { useThemeStore } from '@/stores/theme'
 import type { Problem, Submission } from '@/types'
 import { renderMarkdown } from '@/utils/markdown'
 import { getLastSqlProblemId, rememberLastSqlProblem } from '@/utils/lastProblem'
+import { formatSqlText } from '@/utils/sqlFormat'
 
 type SchemaTable = {
   name: string
@@ -476,62 +478,6 @@ function parseSchema(input: string): SchemaTable[] {
   }))
 }
 
-const SQL_KEYWORDS = [
-  'SELECT', 'FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'OFFSET',
-  'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'FULL JOIN', 'CROSS JOIN', 'JOIN',
-  'ON', 'AND', 'OR', 'UNION ALL', 'UNION', 'INSERT INTO', 'VALUES', 'UPDATE',
-  'SET', 'DELETE', 'AS', 'IN', 'NOT', 'LIKE', 'BETWEEN', 'IS NULL', 'IS NOT NULL',
-  'DISTINCT', 'COUNT', 'SUM', 'AVG', 'MAX', 'MIN', 'CASE', 'WHEN', 'THEN', 'ELSE',
-  'END', 'OVER', 'PARTITION BY', 'WITH', 'DESC', 'ASC'
-]
-// 子句关键字：另起一行（JOIN 单独用组合正则处理，避免 LEFT JOIN 被二次拆分）。
-const NEWLINE_KEYWORDS = ['FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT',
-  'UNION ALL', 'UNION']
-
-function formatSqlText(raw: string): string {
-  if (!raw || !raw.trim()) return ''
-  // 1. 提取并占位字符串字面量，避免内部内容被改写。
-  const literals: string[] = []
-  let work = raw.replace(/'(?:[^'\\]|\\.|'')*'/g, (m) => {
-    literals.push(m)
-    return `@@LIT${literals.length - 1}@@`
-  })
-  // 2. 压缩空白。
-  work = work.replace(/\s+/g, ' ').trim().replace(/\s*([,();])\s*/g, '$1 ').trim()
-  // 3. 关键字统一大写（按长度降序，先匹配多词关键字）。
-  ;[...SQL_KEYWORDS].sort((a, b) => b.length - a.length).forEach((kw) => {
-    const pattern = new RegExp(`\\b${kw.replace(/ /g, '\\s+')}\\b`, 'gi')
-    work = work.replace(pattern, kw)
-  })
-  // 4. 子句关键字前换行。
-  NEWLINE_KEYWORDS.sort((a, b) => b.length - a.length).forEach((kw) => {
-    const pattern = new RegExp(`\\s*\\b${kw.replace(/ /g, '\\s+')}\\b`, 'g')
-    work = work.replace(pattern, `\n${kw}`)
-  })
-  // 4b. JOIN（含 LEFT/RIGHT/INNER/FULL/CROSS [OUTER]）整体前换行。
-  work = work.replace(/\s*\b((?:LEFT|RIGHT|INNER|FULL|CROSS)(?:\s+OUTER)?\s+)?JOIN\b/g,
-    (_, prefix) => `\n${(prefix || '').trim()}${prefix ? ' ' : ''}JOIN`)
-  // 5. SELECT 字段、AND/OR 缩进换行。
-  work = work.replace(/\bSELECT\b\s*/g, 'SELECT\n  ')
-  work = work.replace(/\s*,\s*/g, ',\n  ')
-  work = work.replace(/\s*\b(AND|OR)\b\s*/g, '\n  $1 ')
-  // 6. 行内整理（保留行首缩进）+ 结尾分号。
-  let result = work
-    .split('\n')
-    .map((line) => {
-      const indent = line.match(/^\s*/)?.[0] ?? ''
-      const body = line.slice(indent.length).replace(/\s+/g, ' ').replace(/\s*;\s*$/, '').trimEnd()
-      return indent + body
-    })
-    .filter((line, idx, arr) => line.trim() !== '' || idx === arr.length - 1)
-    .join('\n')
-    .trim()
-  if (!result.endsWith(';')) result += ';'
-  // 7. 还原字符串字面量。
-  result = result.replace(/@@LIT(\d+)@@/g, (_, i) => literals[Number(i)])
-  return result
-}
-
 function normalizeCaseText(value: string) {
   const trimmed = value.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim()
   return trimmed === '请参考题目描述' ? '' : trimmed
@@ -746,7 +692,10 @@ watch(sql, (value) => {
 
         <div class="problem-scroll">
           <template v-if="activeProblemTab === 'description'">
-            <h1>{{ problem.id }}. {{ problem.title }}</h1>
+            <div class="problem-title-row">
+              <h1>{{ problem.id }}. {{ problem.title }}</h1>
+              <ProblemFavoriteButton :key="problem.id" v-model="problem.favorited" :problem-id="problem.id" />
+            </div>
             <div class="meta-row">
               <span class="difficulty" :class="problem.difficulty.toLowerCase()">
                 {{ problem.difficulty === 'EASY' ? '简单' : problem.difficulty === 'MEDIUM' ? '中等' : '困难' }}
@@ -818,7 +767,7 @@ watch(sql, (value) => {
               <el-button size="small" text :disabled="requestBusy" @click="formatSql">格式化</el-button>
             </div>
           </div>
-          <SqlMonacoEditor ref="editorRef" v-model="sql" height="100%" @ready="editorReady = true" />
+          <SqlMonacoEditor ref="editorRef" v-model="sql" :schema="schemaTables" height="100%" @ready="editorReady = true" />
         </div>
 
         <div
@@ -1337,10 +1286,17 @@ body.is-resizing-split .workspace-divider span {
 }
 
 .problem-scroll h1 {
-  margin: 0 0 14px;
+  margin: 0;
   color: var(--workspace-text);
   font-size: 24px;
   line-height: 1.3;
+}
+
+.problem-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .meta-row {

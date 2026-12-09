@@ -1,5 +1,5 @@
 import http from './http'
-import type { ActivityItem, ClassGroup, Notification, Problem, ProblemAdmin, ProblemAdminPage, ProblemSavePayload, ProblemWindow, StudentCompletion, StudentTodaySolved, Submission, Ticket, TicketPage, TicketPriority, TicketStatus, User } from '@/types'
+import type { ActivityItem, ClassGroup, Notification, Problem, ProblemAdmin, ProblemAdminPage, ProblemFavoritePage, ProblemSavePayload, ProblemWindow, StudentCompletion, StudentTodaySolved, Submission, Ticket, TicketPage, TicketPriority, TicketStatus, User } from '@/types'
 
 export const authApi = {
   async login(username: string, password: string, role: 'STUDENT' | 'TEACHER') {
@@ -33,6 +33,14 @@ export const problemApi = {
   async detail(id: number) {
     const { data } = await http.get<Problem>(`/problem/${id}`)
     return data
+  },
+  async favorites(afterId?: number) {
+    const { data } = await http.get<ProblemFavoritePage>('/problem/favorites', { params: { afterId } })
+    return data
+  },
+  async setFavorite(problemId: number, favorited: boolean) {
+    const url = `/problem/${problemId}/favorite`
+    await (favorited ? http.put(url) : http.delete(url))
   },
   async window(params: {
     centerId?: number

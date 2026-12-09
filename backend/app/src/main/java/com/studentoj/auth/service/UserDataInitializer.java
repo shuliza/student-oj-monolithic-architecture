@@ -1,3 +1,15 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.slf4j.Logger
+ *  org.slf4j.LoggerFactory
+ *  org.springframework.boot.CommandLineRunner
+ *  org.springframework.context.annotation.Profile
+ *  org.springframework.core.annotation.Order
+ *  org.springframework.security.crypto.password.PasswordEncoder
+ *  org.springframework.stereotype.Component
+ */
 package com.studentoj.auth.service;
 
 import com.studentoj.auth.entity.UserEntity;
@@ -10,18 +22,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/**
- * 启动时给 init.sql 里 password_hash 为空的用户回填 BCrypt(123456)。
- * 这样 SQL 种子文件不需要预先生成哈希值，重启幂等。
- */
 @Component
-@Profile("!test")
-@Order(1)
-public class UserDataInitializer implements CommandLineRunner {
-
+@Profile(value={"!test"})
+@Order(value=1)
+public class UserDataInitializer
+implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(UserDataInitializer.class);
     private static final String DEFAULT_PASSWORD = "123456";
-
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
 
@@ -30,18 +37,17 @@ public class UserDataInitializer implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Override
-    public void run(String... args) {
+    public void run(String ... args) {
         int updated = 0;
-        for (UserEntity user : userMapper.selectList(null)) {
-            if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
-                user.setPasswordHash(passwordEncoder.encode(DEFAULT_PASSWORD));
-                userMapper.updateById(user);
-                updated++;
-            }
+        for (UserEntity user : this.userMapper.selectList(null)) {
+            if (user.getPasswordHash() != null && !user.getPasswordHash().isBlank()) continue;
+            user.setPasswordHash(this.passwordEncoder.encode((CharSequence)DEFAULT_PASSWORD));
+            this.userMapper.updateById(user);
+            ++updated;
         }
         if (updated > 0) {
-            log.info("BCrypt-initialized password hash for {} seed user(s) using default password.", updated);
+            log.info("BCrypt-initialized password hash for {} seed user(s) using default password.", (Object)updated);
         }
     }
 }
+

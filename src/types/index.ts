@@ -22,6 +22,12 @@ export interface Problem {
   description: string
   sampleInput: string
   sampleOutput: string
+  favorited?: boolean
+}
+
+export interface ProblemFavoritePage {
+  items: Array<{ id: number; title: string; difficulty: 'EASY' | 'MEDIUM' | 'HARD' }>
+  nextCursor: number | null
 }
 
 export interface Submission {

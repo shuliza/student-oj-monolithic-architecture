@@ -8,3 +8,9 @@ services:
   app:
     ports:
       - "127.0.0.1:18080:8080"
+  web:
+    # 本地开发走纯 HTTP，无需 TLS 证书
+    ports: !override
+      - "${STUDENTOJ_WEB_PORT:-80}:80"
+    volumes: !override
+      - ./deploy/nginx/default.local.conf:/etc/nginx/conf.d/default.conf:ro

@@ -2,15 +2,18 @@
 import * as monaco from 'monaco-editor'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useThemeStore } from '@/stores/theme'
+import { buildSuggestions, type SqlSchemaTable, type SqlSuggestion } from '@/utils/sqlCompletion'
 
 const model = defineModel<string>({ required: true })
 const emit = defineEmits<{ ready: [] }>()
 const props = withDefaults(
   defineProps<{
     height?: string
+    schema?: SqlSchemaTable[]
   }>(),
   {
-    height: '420px'
+    height: '420px',
+    schema: () => []
   }
 )
 const host = ref<HTMLElement | null>(null)
@@ -18,6 +21,41 @@ const theme = useThemeStore()
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
 let resizeObserver: ResizeObserver | null = null
 let layoutFrame = 0
+let completionProvider: monaco.IDisposable | null = null
+
+const KIND_MAP: Record<SqlSuggestion['kind'], monaco.languages.CompletionItemKind> = {
+  table: monaco.languages.CompletionItemKind.Struct,
+  column: monaco.languages.CompletionItemKind.Field,
+  keyword: monaco.languages.CompletionItemKind.Keyword,
+  function: monaco.languages.CompletionItemKind.Function
+}
+
+function registerCompletion() {
+  completionProvider?.dispose()
+  completionProvider = monaco.languages.registerCompletionItemProvider('sql', {
+    triggerCharacters: ['.', ' '],
+    provideCompletionItems(textModel, position) {
+      const word = textModel.getWordUntilPosition(position)
+      const range: monaco.IRange = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: word.startColumn,
+        endColumn: word.endColumn
+      }
+      const linePrefix = textModel.getLineContent(position.lineNumber).slice(0, position.column - 1)
+      const suggestions = buildSuggestions(props.schema ?? [], textModel.getValue(), linePrefix)
+        .map((item) => ({
+          label: item.label,
+          kind: KIND_MAP[item.kind],
+          detail: item.detail,
+          insertText: item.insertText,
+          sortText: item.sortText,
+          range
+        }))
+      return { suggestions }
+    }
+  })
+}
 
 const scheduleLayout = () => {
   if (layoutFrame || !editor) return
@@ -45,7 +83,9 @@ onMounted(() => {
     lineHeight: 24,
     fontFamily: 'JetBrains Mono, Consolas, "Courier New", monospace',
     scrollBeyondLastLine: false,
-    padding: { top: 14, bottom: 14 }
+    padding: { top: 14, bottom: 14 },
+    suggestOnTriggerCharacters: true,
+    quickSuggestions: { other: true, comments: false, strings: false }
   })
   // Monaco's automaticLayout uses its own observer, but an explicit observer
   // keeps the canvas in sync with the splitter while its CSS grid tracks are
@@ -65,6 +105,7 @@ onMounted(() => {
   editor.onDidChangeModelContent(() => {
     model.value = editor?.getValue() ?? ''
   })
+  registerCompletion()
   emit('ready')
 })
 
@@ -79,6 +120,8 @@ watch(() => theme.mode, (mode) => {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   resizeObserver = null
+  completionProvider?.dispose()
+  completionProvider = null
   if (layoutFrame) window.cancelAnimationFrame(layoutFrame)
   layoutFrame = 0
   editor?.dispose()

@@ -16,6 +16,7 @@ import {
   List,
   Menu as MenuIcon,
   School,
+  Star,
   SwitchButton,
   TrendCharts,
   User,
@@ -49,6 +50,7 @@ const brandSub = computed(() => (isTeacherArea.value ? '教师工作台' : '学�
 const studentMenus = [
   { label: '学习首页', path: '/student/dashboard', icon: DataAnalysis },
   { label: '题目列表', path: '/student/problems', icon: List },
+  { label: '我的收藏', path: '/student/favorites', icon: Star },
   { label: 'SQL 练习', path: '/student/editor', icon: EditPen },
   { label: '活跃统计', path: '/student/activity', icon: TrendCharts },
   { label: '个人中心', path: '/student/profile', icon: User },

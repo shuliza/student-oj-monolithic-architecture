@@ -49,6 +49,7 @@ function registerCompletion() {
           kind: KIND_MAP[item.kind],
           detail: item.detail,
           insertText: item.insertText,
+          filterText: item.filterText,
           sortText: item.sortText,
           range
         }))

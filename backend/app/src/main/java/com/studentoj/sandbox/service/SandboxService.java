@@ -177,7 +177,7 @@ public class SandboxService {
 
     private String validateStudentSql(String sql) {
         try {
-            var statements = CCJSqlParserUtil.parseStatements(sql).getStatements();
+            var statements = CCJSqlParserUtil.parseStatements(collapseWhitespaceForParse(sql)).getStatements();
             if (statements.size() != 1) {
                 return "Only one SQL statement is allowed.";
             }
@@ -190,6 +190,80 @@ public class SandboxService {
         } catch (Exception e) {
             return "SQL parse failed: " + e.getMessage();
         }
+    }
+
+    /**
+     * JSqlParser 4.9 会把连续三个换行（"\n\n\n"）当成语句分隔符，导致 WITH 中间出现多个空行时
+     * 解析失败、普通 SELECT 被误判成"只允许一条语句"。解析前把引号外的连续空白折叠成单个空格，
+     * 语义不变，只用于解析校验；真正执行仍然使用学生原始 SQL。
+     */
+    private String collapseWhitespaceForParse(String sql) {
+        if (isBlank(sql)) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(sql.length());
+        boolean single = false;
+        boolean doubleQuoted = false;
+        boolean backtick = false;
+        boolean pendingSpace = false;
+        for (int i = 0; i < sql.length(); i++) {
+            char ch = sql.charAt(i);
+            char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
+            if (single) {
+                out.append(ch);
+                if (ch == '\\' && next != '\0') {
+                    out.append(next);
+                    i++;
+                } else if (ch == '\'') {
+                    if (next == '\'') {
+                        out.append(next);
+                        i++;
+                    } else {
+                        single = false;
+                    }
+                }
+                continue;
+            }
+            if (doubleQuoted || backtick) {
+                char quote = doubleQuoted ? '"' : '`';
+                out.append(ch);
+                if (ch == quote) {
+                    if (next == quote) {
+                        out.append(next);
+                        i++;
+                    } else {
+                        doubleQuoted = false;
+                        backtick = false;
+                    }
+                }
+                continue;
+            }
+            if (ch == '\'' || ch == '"' || ch == '`') {
+                if (pendingSpace && out.length() > 0) {
+                    out.append(' ');
+                }
+                pendingSpace = false;
+                if (ch == '\'') {
+                    single = true;
+                } else if (ch == '"') {
+                    doubleQuoted = true;
+                } else {
+                    backtick = true;
+                }
+                out.append(ch);
+                continue;
+            }
+            if (Character.isWhitespace(ch)) {
+                pendingSpace = true;
+                continue;
+            }
+            if (pendingSpace && out.length() > 0) {
+                out.append(' ');
+            }
+            pendingSpace = false;
+            out.append(ch);
+        }
+        return out.toString();
     }
 
     private void configureRunSession(Connection conn) throws SQLException {
@@ -359,7 +433,8 @@ public class SandboxService {
             return false;
         }
         try {
-            net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(trimTrailingSemicolon(sql));
+            net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(
+                    collapseWhitespaceForParse(stripComments(trimTrailingSemicolon(sql))));
             return statement instanceof Select select
                     && select.getOrderByElements() != null
                     && !select.getOrderByElements().isEmpty();

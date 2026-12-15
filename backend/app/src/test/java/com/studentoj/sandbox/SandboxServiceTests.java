@@ -60,6 +60,44 @@ class SandboxServiceTests {
                 invoke("validateStudentSql", "SELECT SLEEP(1)"));
     }
 
+    @Test
+    void blankLinesInsideWithDoNotBreakParsing() throws Exception {
+        assertNull(invoke("validateStudentSql",
+                "WITH tep AS\n(SELECT 1 AS a)\n\n\nSELECT a FROM tep"));
+        assertNull(invoke("validateStudentSql",
+                "WITH tep AS\n(SELECT 1 AS a)\n\n\n\n\nSELECT a FROM tep"));
+        assertNull(invoke("validateStudentSql", "SELECT a\n\n\nFROM (SELECT 1 AS a) t"));
+    }
+
+    @Test
+    void stillRejectsMultipleStatementsAndNonSelects() throws Exception {
+        assertEquals("Only one SQL statement is allowed.",
+                invoke("validateStudentSql", "SELECT 1; SELECT 2"));
+        assertEquals("Only SELECT/WITH queries are allowed.",
+                invoke("validateStudentSql", "DELETE FROM t"));
+    }
+
+    @Test
+    void collapsesWhitespaceOutsideLiteralsOnly() throws Exception {
+        assertEquals("SELECT 1 FROM t",
+                invoke("collapseWhitespaceForParse", "SELECT 1\n\n\nFROM t"));
+        // 引号内的内容原样保留，只折叠引号外的空白
+        assertEquals("SELECT 'a\n\n\nb' FROM t",
+                invoke("collapseWhitespaceForParse", "SELECT  'a\n\n\nb'   FROM t"));
+        assertEquals("SELECT `a\n\n\nb` FROM t",
+                invoke("collapseWhitespaceForParse", "SELECT `a\n\n\nb`\n\n\nFROM t"));
+        // 字面量里的连续换行不应触发解析失败
+        assertNull(invoke("validateStudentSql", "SELECT 'a\n\n\nb' AS word"));
+    }
+
+    @Test
+    void hasOrderBySurvivesBlankLinesAndComments() throws Exception {
+        assertTrue((boolean) invoke("hasOrderBy",
+                "SELECT name\n\n\nFROM score\n\n\nORDER BY name"));
+        assertTrue((boolean) invoke("hasOrderBy",
+                "SELECT name FROM score -- 注释\nORDER BY name"));
+    }
+
     private Object invoke(String name, Object... args) throws Exception {
         for (Method method : SandboxService.class.getDeclaredMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == args.length) {

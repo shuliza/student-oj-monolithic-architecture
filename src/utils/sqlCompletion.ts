@@ -8,6 +8,7 @@ export type SqlSuggestion = {
   kind: 'table' | 'column' | 'keyword' | 'function'
   detail?: string
   insertText: string
+  filterText?: string
   sortText: string
 }
 
@@ -60,7 +61,9 @@ function columnSuggestions(table: SqlSchemaTable, prefix = ''): SqlSuggestion[] 
     detail: column.type
       ? `${table.name}.${column.name} : ${column.type}`
       : `${table.name}.${column.name}`,
-    insertText: prefix ? `${prefix}.${column.name}` : column.name,
+    // 光标前已经输入 `别名.` 时只插入字段名，否则会补成 `p.p.product_id`。
+    insertText: column.name,
+    filterText: column.name,
     sortText: `0${column.name}`
   }))
 }
